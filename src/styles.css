@@ -57,6 +57,22 @@ ul { list-style: none; }
   display: grid; place-items: center; font-size: 22px; filter: none; opacity: 1; margin-top: -4px;
 }
 
+/* ---------- アカウント ---------- */
+.account { display: flex; align-items: center; gap: 10px; font-size: 12px; min-width: 0; }
+.account .muted { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 46vw; }
+.btn.small { min-height: 34px; padding: 4px 12px; font-size: 13px; }
+.anon-note {
+  margin: 0 18px 8px; padding: 8px 12px; border-radius: 10px; background: #efe8d8;
+  font-size: 12px; color: var(--muted); line-height: 1.5;
+}
+.notice {
+  margin: 0 18px 8px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--ok);
+  background: #e8f3ed; display: flex; gap: 8px; align-items: flex-start; font-size: 14px;
+}
+.notice p { flex: 1; }
+.notice.error { border-color: var(--accent); background: #fdf0ec; }
+.notice .link { padding: 0 2px; }
+
 /* ---------- 共通部品 ---------- */
 .panel { display: flex; flex-direction: column; gap: 12px; }
 .panel.empty { flex: 1; align-items: center; justify-content: center; text-align: center; gap: 16px; }
