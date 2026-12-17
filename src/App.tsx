@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
-import { firebaseEnabled, login, logout, watchUser, watchWords } from './store';
+import { checkRedirectResult, firebaseEnabled, login, loginErrorMessage, logout, watchUser, watchWords } from './store';
 import type { Word } from './types';
 import AddWord from './AddWord';
 import WordList from './WordList';
@@ -15,6 +15,11 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('list');
   const [editing, setEditing] = useState<Word | null>(null); // 編集中の単語(追加タブを編集モードで開く)
   const [loginError, setLoginError] = useState('');
+
+  // リダイレクト方式のログインから戻ったとき、失敗していれば理由を表示する
+  useEffect(() => {
+    checkRedirectResult().catch((e) => setLoginError(loginErrorMessage(e)));
+  }, []);
 
   // ログイン状態の監視
   useEffect(
@@ -46,7 +51,10 @@ export default function App() {
         <p className="muted">知らなかった単語を集めて、自分だけの単語帳を作る</p>
         <button
           className="btn primary"
-          onClick={() => login().catch(() => setLoginError('ログインできなかった。もう一度試してほしい。'))}
+          onClick={() => {
+            setLoginError('');
+            login().catch((e) => setLoginError(loginErrorMessage(e)));
+          }}
         >
           Google でログイン
         </button>

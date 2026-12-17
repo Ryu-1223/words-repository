@@ -2,9 +2,11 @@
 import { initializeApp } from 'firebase/app';
 import {
   getAuth,
+  getRedirectResult,
   GoogleAuthProvider,
   onAuthStateChanged,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   type User,
 } from 'firebase/auth';
@@ -49,8 +51,39 @@ export function watchUser(cb: (user: User | null) => void): () => void {
   return onAuthStateChanged(auth, cb);
 }
 
+// ログイン。ポップアップが使えない環境(ホーム画面から開いたアプリ等)ではリダイレクト方式に切り替える
 export async function login(): Promise<void> {
-  if (auth) await signInWithPopup(auth, new GoogleAuthProvider());
+  if (!auth) return;
+  const provider = new GoogleAuthProvider();
+  try {
+    await signInWithPopup(auth, provider);
+  } catch (e) {
+    const code = (e as { code?: string }).code ?? '';
+    if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+      await signInWithRedirect(auth, provider);
+      return;
+    }
+    throw e;
+  }
+}
+
+// リダイレクト方式でログインして戻ってきたときのエラーを拾う
+export async function checkRedirectResult(): Promise<void> {
+  if (auth) await getRedirectResult(auth);
+}
+
+// Firebase のエラーコードを利用者向けの説明に変換する
+export function loginErrorMessage(e: unknown): string {
+  const code = (e as { code?: string }).code ?? 'unknown';
+  const map: Record<string, string> = {
+    'auth/unauthorized-domain': `このドメイン(${location.hostname})が Firebase の承認済みドメインに登録されていない。`,
+    'auth/operation-not-allowed': 'Firebase で Google ログインが有効になっていない。',
+    'auth/popup-closed-by-user': 'ログイン画面が閉じられた。',
+    'auth/cancelled-popup-request': 'ログイン画面が閉じられた。',
+    'auth/network-request-failed': '通信できなかった。電波の状況を確認してほしい。',
+    'auth/invalid-api-key': 'Firebase の API キーが正しくない。',
+  };
+  return `${map[code] ?? 'ログインできなかった。'} (${code})`;
 }
 
 export async function logout(): Promise<void> {
