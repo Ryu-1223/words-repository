@@ -1,0 +1,225 @@
+import { useMemo, useRef, useState } from 'react';
+import { saveWord } from './store';
+import { findSimilar } from './similar';
+import { canSpeak, speak } from './speech';
+import type { Word } from './types';
+
+interface Props {
+  words: Word[];
+  uid: string | null;
+  onAdd: () => void;
+}
+
+const DECK_SIZE = 10; // 1区切りの枚数
+const SWIPE_THRESHOLD = 90; // これ以上横に動かして離すとスワイプ確定 (px)
+
+// 出題する10語を選ぶ: 苦手な単語(間違いが多い)と、長く学習していない単語を優先する
+function pickDeck(words: Word[]): Word[] {
+  const sorted = [...words].sort(
+    (a, b) => a.correct - 2 * a.wrong - (b.correct - 2 * b.wrong) || a.lastStudiedAt - b.lastStudiedAt,
+  );
+  const deck = sorted.slice(0, DECK_SIZE);
+  // 出題順はシャッフルする
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  return deck;
+}
+
+export default function Study({ words, uid, onAdd }: Props) {
+  const [queue, setQueue] = useState<Word[] | null>(null); // null = 開始前
+  const [total, setTotal] = useState(0);
+  const [missed, setMissed] = useState<Set<string>>(new Set()); // 1回でも間違えた単語
+  const [flipped, setFlipped] = useState(false);
+  const [dx, setDx] = useState(0); // ドラッグ中の横移動量
+  const [leaving, setLeaving] = useState<'left' | 'right' | null>(null); // 飛んでいくアニメーション中
+  const drag = useRef<{ x: number; moved: boolean } | null>(null);
+
+  const current = queue?.[0] ?? null;
+  const similar = useMemo(() => (current ? findSimilar(current, words, 3) : []), [current, words]);
+
+  const start = () => {
+    const deck = pickDeck(words);
+    setQueue(deck);
+    setTotal(deck.length);
+    setMissed(new Set());
+    setFlipped(false);
+  };
+
+  // スワイプ確定後の処理。右 = 正解で山から除く、左 = 不正解で一番後ろへ回す
+  const decide = (dir: 'left' | 'right') => {
+    if (!queue || !current || leaving) return;
+    setLeaving(dir);
+    setTimeout(() => {
+      if (dir === 'right') {
+        // 1回目で正解なら correct、途中で間違えていたら wrong を加算して記録する
+        const wasMissed = missed.has(current.id);
+        void saveWord(uid, {
+          ...current,
+          correct: current.correct + (wasMissed ? 0 : 1),
+          wrong: current.wrong + (wasMissed ? 1 : 0),
+          lastStudiedAt: Date.now(),
+        });
+        setQueue(queue.slice(1));
+      } else {
+        setMissed(new Set(missed).add(current.id));
+        setQueue([...queue.slice(1), current]);
+      }
+      setFlipped(false);
+      setDx(0);
+      setLeaving(null);
+    }, 220);
+  };
+
+  // ---------- ポインタ操作(タップでめくる / 裏面で左右にスワイプ) ----------
+  const onDown = (e: React.PointerEvent) => {
+    if (leaving) return;
+    drag.current = { x: e.clientX, moved: false };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const onMove = (e: React.PointerEvent) => {
+    if (!drag.current) return;
+    const d = e.clientX - drag.current.x;
+    if (Math.abs(d) > 8) drag.current.moved = true;
+    if (flipped) setDx(d); // 答えを見る前はスワイプさせない
+  };
+  const onUp = () => {
+    if (!drag.current) return;
+    const moved = drag.current.moved;
+    drag.current = null;
+    if (!moved) {
+      setFlipped((f) => !f);
+      setDx(0);
+    } else if (flipped && Math.abs(dx) > SWIPE_THRESHOLD) {
+      decide(dx > 0 ? 'right' : 'left');
+    } else {
+      setDx(0);
+    }
+  };
+
+  // ---------- 開始前 ----------
+  if (words.length === 0) {
+    return (
+      <section className="panel empty">
+        <p className="empty-lead">学習できる単語がまだ無い</p>
+        <button className="btn primary" onClick={onAdd}>
+          単語・表現を追加する
+        </button>
+      </section>
+    );
+  }
+  if (!queue) {
+    return (
+      <section className="panel empty">
+        <h2 className="title">カード学習</h2>
+        <p className="muted">
+          {Math.min(DECK_SIZE, words.length)} 枚で一区切り。表の英語を見て意味を考え、タップで裏返して答え合わせをする。
+          合っていたら右、間違っていたら左へスワイプ。全部のカードが無くなるまで繰り返す。
+        </p>
+        <button className="btn primary" onClick={start}>
+          学習を始める
+        </button>
+      </section>
+    );
+  }
+  // ---------- 完了 ----------
+  if (!current) {
+    return (
+      <section className="panel empty">
+        <p className="empty-lead">{total} 枚すべて完了</p>
+        <p className="muted">
+          1回目で正解: {total - missed.size} 枚 / やり直した: {missed.size} 枚
+        </p>
+        <button className="btn primary" onClick={start}>
+          次の{Math.min(DECK_SIZE, words.length)}枚へ
+        </button>
+      </section>
+    );
+  }
+
+  // ---------- 学習中 ----------
+  const offset = leaving ? (leaving === 'right' ? 500 : -500) : dx;
+  const hint = dx > 30 || leaving === 'right' ? 'right' : dx < -30 || leaving === 'left' ? 'left' : '';
+  return (
+    <section className="study">
+      <div className="progress">
+        <div className="progress-bar">
+          <div style={{ width: `${((total - queue.length) / total) * 100}%` }} />
+        </div>
+        <span>残り {queue.length} 枚</span>
+      </div>
+
+      <div className="card-area">
+        {/* 次のカードが下に重なって見える演出 */}
+        {queue.length > 1 && <div className="card-shadow" />}
+        <div
+          key={current.id + queue.length + missed.size}
+          className={`card-drag ${hint} ${drag.current ? '' : 'settle'}`}
+          style={{ transform: `translateX(${offset}px) rotate(${offset / 22}deg)` }}
+          onPointerDown={onDown}
+          onPointerMove={onMove}
+          onPointerUp={onUp}
+          onPointerCancel={onUp}
+        >
+          <div className={flipped ? 'card flipped' : 'card'}>
+            {/* 表: 英語と発音記号 */}
+            <div className="face front">
+              <p className="card-word">{current.word}</p>
+              {current.ipa && <p className="card-ipa">/{current.ipa}/</p>}
+              <p className="card-hint">タップして答えを見る</p>
+            </div>
+            {/* 裏: 意味と例文 */}
+            <div className="face back">
+              <p className="card-back-word">
+                {current.word}
+                {current.kana && <span>{current.kana}</span>}
+              </p>
+              <ul className="card-meanings">
+                {current.meanings.map((m) => (
+                  <li key={m}>{m}</li>
+                ))}
+              </ul>
+              {current.example && <p className="card-example">{current.example}</p>}
+              {similar.length > 0 && (
+                <p className="card-similar">似ている単語: {similar.map((s) => s.word.word).join(', ')}</p>
+              )}
+            </div>
+          </div>
+          <span className="stamp ok">覚えた</span>
+          <span className="stamp ng">もう一度</span>
+        </div>
+      </div>
+
+      {/* スワイプの代わりに使えるボタン */}
+      <div className="study-actions">
+        {flipped ? (
+          <>
+            <button className="btn ng" onClick={() => decide('left')}>
+              ← 間違えた
+            </button>
+            {canSpeak && (
+              <button className="icon-btn" aria-label="発音を聞く" onClick={() => speak(current.word)}>
+                🔊
+              </button>
+            )}
+            <button className="btn ok" onClick={() => decide('right')}>
+              合ってた →
+            </button>
+          </>
+        ) : (
+          <>
+            {canSpeak && (
+              <button className="icon-btn" aria-label="発音を聞く" onClick={() => speak(current.word)}>
+                🔊
+              </button>
+            )}
+            <button className="btn primary" onClick={() => setFlipped(true)}>
+              答えを見る
+            </button>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
