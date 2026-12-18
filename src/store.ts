@@ -1,17 +1,13 @@
 // データ保存層。Firebase の設定があれば Firestore、無ければ localStorage を使う
 import { initializeApp } from 'firebase/app';
-import type { FirebaseError } from 'firebase/app';
 import {
+  EmailAuthProvider,
   getAuth,
-  getRedirectResult,
-  GoogleAuthProvider,
-  linkWithPopup,
-  linkWithRedirect,
+  linkWithCredential,
   onAuthStateChanged,
   signInAnonymously,
-  signInWithCredential,
+  signInWithEmailAndPassword,
   signOut,
-  type OAuthCredential,
   type User,
 } from 'firebase/auth';
 import {
@@ -48,7 +44,7 @@ const db = app
   : null;
 
 // ---------- 認証 ----------
-// 初回は匿名ログインし、任意で Google アカウントに連携(リンク)できるようにする
+// 初回は匿名ログインし、任意で「ユーザー名 + 4桁の数字」に登録して別の端末へ引き継げるようにする
 
 // ログイン状態を監視し、未ログインなら自動で匿名ログインする
 export function watchUser(cb: (user: User | null) => void, onError: (e: unknown) => void): () => void {
@@ -68,63 +64,40 @@ export async function retryAnonymous(): Promise<void> {
   if (auth && !auth.currentUser) await signInAnonymously(auth);
 }
 
-const POPUP_UNAVAILABLE = ['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'];
+// ユーザー名は Firebase のメールアドレス、4桁の数字はパスワードに変換して使う
+const EMAIL_DOMAIN = 'tangocho.local';
+const PIN_PREFIX = 'tango-'; // Firebase のパスワードは6文字以上必要なため固定の接頭辞を付ける
 
-// 連携の結果
-export type LinkResult =
-  | { kind: 'linked' } // 今の匿名アカウントに Google を連携した(データはそのまま)
-  | { kind: 'redirect' } // リダイレクト方式に切り替えた(戻ってきてから結果が出る)
-  | { kind: 'already-in-use'; credential: OAuthCredential; email: string }; // その Google アカウントは既に別のデータを持つ
+// ユーザー名を正規化する(小文字化し前後の空白を除く)。使えない形なら null
+export function normalizeUsername(raw: string): string | null {
+  const u = raw.trim().toLowerCase();
+  return /^[a-z0-9_]{3,20}$/.test(u) ? u : null;
+}
+export const isValidPin = (pin: string) => /^\d{4}$/.test(pin);
 
-// 既に使われている Google アカウントのエラーなら、切り替え用の情報を取り出す
-function alreadyInUse(e: unknown): LinkResult | null {
-  const code = (e as { code?: string }).code ?? '';
-  if (code !== 'auth/credential-already-in-use' && code !== 'auth/email-already-in-use') return null;
-  const credential = GoogleAuthProvider.credentialFromError(e as FirebaseError);
-  if (!credential) return null;
-  const email = (e as { customData?: { email?: string } }).customData?.email ?? '';
-  return { kind: 'already-in-use', credential, email };
+const toEmail = (username: string) => `${username}@${EMAIL_DOMAIN}`;
+const toPassword = (pin: string) => PIN_PREFIX + pin;
+
+// ログイン中のユーザー名(匿名なら null)
+export function usernameOf(user: User | null): string | null {
+  const email = user?.email;
+  return email?.endsWith('@' + EMAIL_DOMAIN) ? email.slice(0, -EMAIL_DOMAIN.length - 1) : null;
 }
 
-// 今の匿名アカウントを Google アカウントに連携する
-export async function linkGoogle(): Promise<LinkResult> {
+// 今の匿名アカウントにユーザー名とパスワードを登録する(データはそのまま引き継がれる)
+export async function registerUsername(username: string, pin: string): Promise<void> {
   const user = auth?.currentUser;
   if (!user) throw new Error('not signed in');
-  const provider = new GoogleAuthProvider();
-  try {
-    await linkWithPopup(user, provider);
-    await user.reload(); // isAnonymous などの表示を更新する
-    return { kind: 'linked' };
-  } catch (e) {
-    const code = (e as { code?: string }).code ?? '';
-    if (POPUP_UNAVAILABLE.includes(code)) {
-      await linkWithRedirect(user, provider);
-      return { kind: 'redirect' };
-    }
-    const r = alreadyInUse(e);
-    if (r) return r;
-    throw e;
-  }
+  await linkWithCredential(user, EmailAuthProvider.credential(toEmail(username), toPassword(pin)));
+  await user.reload(); // isAnonymous / email の表示を更新する
 }
 
-// リダイレクト方式の連携から戻ってきたときの結果を受け取る(何も無ければ null)
-export async function checkRedirectResult(): Promise<LinkResult | null> {
-  if (!auth) return null;
-  try {
-    const r = await getRedirectResult(auth);
-    return r ? { kind: 'linked' } : null;
-  } catch (e) {
-    const r = alreadyInUse(e);
-    if (r) return r;
-    throw e;
-  }
-}
-
-// 既存の Google アカウントに切り替える。今の匿名アカウントの単語は引き継ぎ先に統合する
-// (切り替えると匿名アカウントのデータは読めなくなるため、先に手元の一覧を渡してもらう)
-export async function switchToGoogle(credential: OAuthCredential, carry: Word[]): Promise<number> {
+// 別のアカウントにユーザー名でログインし、今の匿名アカウントの単語を統合する
+// (ログインすると匿名アカウントのデータは読めなくなるため、先に手元の一覧を渡してもらう)
+export async function loginWithUsername(username: string, pin: string, carry: Word[]): Promise<number> {
   if (!auth || !db) return 0;
-  const { user } = await signInWithCredential(auth, credential);
+  const { user } = await signInWithEmailAndPassword(auth, toEmail(username), toPassword(pin));
+  if (carry.length === 0) return 0;
   const col = collection(db, 'users', user.uid, 'words');
   const existing = new Map((await getDocs(col)).docs.map((d) => [d.id, d.data() as Word]));
   let merged = 0;
@@ -143,19 +116,24 @@ export async function switchToGoogle(credential: OAuthCredential, carry: Word[])
 export function authErrorMessage(e: unknown): string {
   const code = (e as { code?: string }).code ?? 'unknown';
   const map: Record<string, string> = {
-    'auth/unauthorized-domain': `このドメイン(${location.hostname})が Firebase の承認済みドメインに登録されていない。`,
+    'auth/email-already-in-use': 'そのユーザー名は使われています。別のユーザー名にしてほしい。',
+    'auth/credential-already-in-use': 'そのユーザー名は使われています。別のユーザー名にしてほしい。',
+    'auth/invalid-credential': 'ユーザー名かパスワードが違う。',
+    'auth/wrong-password': 'ユーザー名かパスワードが違う。',
+    'auth/user-not-found': 'ユーザー名かパスワードが違う。',
+    'auth/invalid-email': 'ユーザー名の形が正しくない。',
+    'auth/too-many-requests': '試行回数が多すぎる。しばらく待ってからもう一度試してほしい。',
+    'auth/provider-already-linked': '既にユーザー名を登録済み。',
     'auth/operation-not-allowed': 'Firebase でこのログイン方法が有効になっていない。',
     'auth/admin-restricted-operation': 'Firebase で匿名ログインが有効になっていない。',
-    'auth/popup-closed-by-user': 'Google の画面が閉じられた。',
-    'auth/cancelled-popup-request': 'Google の画面が閉じられた。',
-    'auth/provider-already-linked': '既に Google と連携済み。',
+    'auth/unauthorized-domain': `このドメイン(${location.hostname})が Firebase の承認済みドメインに登録されていない。`,
     'auth/network-request-failed': '通信できなかった。電波の状況を確認してほしい。',
     'auth/invalid-api-key': 'Firebase の API キーが正しくない。',
   };
   return `${map[code] ?? 'うまくいかなかった。'} (${code})`;
 }
 
-// ログアウト(Google 連携済みのときだけ使う)。ログアウト後は新しい匿名アカウントになる
+// ログアウト(ユーザー名でログイン中のときだけ使う)。ログアウト後は新しい匿名アカウントになる
 export async function logout(): Promise<void> {
   if (auth) await signOut(auth);
 }

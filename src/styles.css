@@ -73,6 +73,14 @@ ul { list-style: none; }
 .notice.error { border-color: var(--accent); background: #fdf0ec; }
 .notice .link { padding: 0 2px; }
 
+/* ユーザー名ダイアログ */
+.seg { display: flex; background: #efe8d8; border-radius: 10px; padding: 3px; }
+.seg button { flex: 1; border: 0; background: none; border-radius: 8px; padding: 8px 4px; font-size: 14px; color: var(--muted); }
+.seg button.on { background: var(--card); color: var(--ink); font-weight: 700; box-shadow: 0 1px 3px rgba(31, 42, 68, 0.12); }
+.field-label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); font-weight: 600; }
+.field.pin { font-size: 22px; letter-spacing: 0.5em; width: 9em; }
+.small { font-size: 12px; }
+
 /* ---------- 共通部品 ---------- */
 .panel { display: flex; flex-direction: column; gap: 12px; }
 .panel.empty { flex: 1; align-items: center; justify-content: center; text-align: center; gap: 16px; }

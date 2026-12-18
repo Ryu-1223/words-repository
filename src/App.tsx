@@ -1,17 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
-import {
-  authErrorMessage,
-  checkRedirectResult,
-  firebaseEnabled,
-  linkGoogle,
-  logout,
-  retryAnonymous,
-  switchToGoogle,
-  watchUser,
-  watchWords,
-  type LinkResult,
-} from './store';
+import { authErrorMessage, firebaseEnabled, logout, retryAnonymous, usernameOf, watchUser, watchWords } from './store';
+import AccountDialog from './AccountDialog';
 import type { Word } from './types';
 import AddWord from './AddWord';
 import WordList from './WordList';
@@ -27,8 +17,8 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('list');
   const [editing, setEditing] = useState<Word | null>(null); // 編集中の単語(追加タブを編集モードで開く)
   const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null); // 連携の結果などのお知らせ
-  const [busy, setBusy] = useState(false); // 連携処理中
-  const [, setTick] = useState(0); // 連携後に isAnonymous の表示を更新するため
+  const [accountOpen, setAccountOpen] = useState(false); // 「ユーザー名で引き継ぐ」ダイアログ
+  const [, setTick] = useState(0); // 登録後に isAnonymous の表示を更新するため
 
   // ログイン状態の監視(未ログインなら自動で匿名ログインされる)
   useEffect(
@@ -58,55 +48,8 @@ export default function App() {
     return watchWords(uid, setWords);
   }, [uid, canUse]);
 
-  // 連携の結果を処理する。既に使われている Google アカウントなら、切り替えて単語を統合するか確認する
-  const handleLink = async (r: LinkResult | null) => {
-    if (!r || r.kind === 'redirect') return;
-    if (r.kind === 'linked') {
-      setTick((t) => t + 1);
-      setNotice({ text: 'Google と連携した。他の端末でも同じ Google アカウントで連携すれば、この単語帳を使える。' });
-      return;
-    }
-    const who = r.email || 'この Google アカウント';
-    const ok =
-      words.length === 0 ||
-      confirm(
-        `${who} には既に別の単語帳がある。\nそのアカウントに切り替え、このブラウザの単語 ${words.length} 語をそちらに統合する？\n（キャンセルすると今のまま）`,
-      );
-    if (!ok) {
-      setNotice({ text: `${who} には既に別の単語帳があるため、連携をやめた。` });
-      return;
-    }
-    const merged = await switchToGoogle(r.credential, words);
-    setNotice({
-      text:
-        `${who} の単語帳に切り替えた。` + (merged > 0 ? `このブラウザの単語 ${merged} 語を統合した。` : ''),
-    });
-  };
-
-  // リダイレクト方式で連携して戻ってきたときの結果
-  useEffect(() => {
-    if (!uid) return;
-    checkRedirectResult()
-      .then(handleLink)
-      .catch((e) => setNotice({ text: authErrorMessage(e), error: true }));
-    // 初回の uid 確定時に1度だけ確認する
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [uid !== null]);
-
-  const startLink = async () => {
-    setNotice(null);
-    setBusy(true);
-    try {
-      await handleLink(await linkGoogle());
-    } catch (e) {
-      setNotice({ text: authErrorMessage(e), error: true });
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const doLogout = () => {
-    if (confirm('ログアウトすると、このブラウザでは新しい空の単語帳になる。もう一度「Google と連携」すれば今の単語帳に戻れる。ログアウトする？')) {
+    if (confirm('ログアウトすると、このブラウザでは新しい空の単語帳になる。「ユーザー名でログイン」すれば今の単語帳に戻れる。ログアウトする？')) {
       void logout();
       setNotice(null);
     }
@@ -150,12 +93,12 @@ export default function App() {
             この端末に保存
           </span>
         ) : anonymous ? (
-          <button className="btn small" onClick={startLink} disabled={busy}>
-            {busy ? '連携中…' : 'Google と連携'}
+          <button className="btn small" onClick={() => setAccountOpen(true)}>
+            ユーザー名で引き継ぐ
           </button>
         ) : (
           <span className="account">
-            <span className="muted">{user?.email}</span>
+            <span className="muted">{usernameOf(user) ?? user?.email}</span>
             <button className="link" onClick={doLogout}>
               ログアウト
             </button>
@@ -173,8 +116,20 @@ export default function App() {
       )}
       {anonymous && tab === 'list' && !notice && (
         <p className="anon-note">
-          単語帳は今このブラウザに結び付いている。ブラウザのデータを消したり機種変更したりしても残るように、「Google と連携」しておくと安全。
+          単語帳は今このブラウザに結び付いている。ブラウザのデータを消したり機種変更したりしても残るように、「ユーザー名で引き継ぐ」から登録しておくと安全。
         </p>
+      )}
+
+      {accountOpen && (
+        <AccountDialog
+          words={words}
+          onClose={() => setAccountOpen(false)}
+          onDone={(text) => {
+            setAccountOpen(false);
+            setTick((t) => t + 1);
+            setNotice({ text });
+          }}
+        />
       )}
 
       <main className="content">
