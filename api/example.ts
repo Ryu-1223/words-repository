@@ -10,8 +10,8 @@
 //   AI_DAILY_LIMIT_TOTAL         全体での1日の回数(既定 300)
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
+import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { callGemini, handleExample, type Deps, type Example } from './_core.js';
 
 const MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
@@ -20,12 +20,33 @@ const limits = {
   total: Number(process.env.AI_DAILY_LIMIT_TOTAL) || 300,
 };
 
-// サービスアカウントで Firebase Admin を初期化する(未設定なら null)
+// Firebase の ID トークンを Google の公開鍵で検証する
+// (firebase-admin/auth は Vercel の実行環境で読み込めない依存を含むため、jose で直接検証する)
+const JWKS = createRemoteJWKSet(
+  new URL('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com'),
+);
+async function verifyIdToken(token: string, projectId: string): Promise<string> {
+  const { payload } = await jwtVerify(token, JWKS, {
+    issuer: `https://securetoken.google.com/${projectId}`,
+    audience: projectId,
+    algorithms: ['RS256'],
+  });
+  if (!payload.sub) throw new Error('no sub');
+  return payload.sub; // = uid
+}
+
+// サービスアカウントで Firebase Admin を初期化する(未設定・不正なら null)
 function admin() {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
   if (!raw) return null;
-  const app = getApps()[0] ?? initializeApp({ credential: cert(JSON.parse(raw)) });
-  return { auth: getAuth(app), db: getFirestore(app) };
+  try {
+    const sa = JSON.parse(raw) as { project_id: string };
+    const app = getApps()[0] ?? initializeApp({ credential: cert(sa as Parameters<typeof cert>[0]) });
+    return { projectId: sa.project_id, db: getFirestore(app) };
+  } catch (e) {
+    console.error('FIREBASE_SERVICE_ACCOUNT is invalid', e);
+    return null;
+  }
 }
 
 function deps(a: NonNullable<ReturnType<typeof admin>>, apiKey: string): Deps {
@@ -33,7 +54,7 @@ function deps(a: NonNullable<ReturnType<typeof admin>>, apiKey: string): Deps {
   const examples = a.db.collection('aiExamples');
   const usage = a.db.collection('aiUsage');
   return {
-    verifyToken: async (t) => (await a.auth.verifyIdToken(t)).uid,
+    verifyToken: (t) => verifyIdToken(t, a.projectId),
     getCached: async (key) => {
       const d = await examples.doc(key).get();
       return d.exists ? ({ en: d.get('en'), ja: d.get('ja') } as Example) : null;
@@ -73,7 +94,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return;
   }
   if (!a) {
-    res.status(503).json({ error: 'AI 例文の準備ができていない(サーバーに FIREBASE_SERVICE_ACCOUNT が設定されていない)。' });
+    res.status(503).json({ error: 'AI 例文の準備ができていない(サーバーの FIREBASE_SERVICE_ACCOUNT が未設定か正しくない)。' });
     return;
   }
   const r = await handleExample(req.headers.authorization, req.body, deps(a, apiKey), limits);
