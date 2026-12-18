@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { splitMeanings, suggest } from './dict';
+import { examplesFor, splitMeanings, suggest } from './dict';
+import ExampleField, { type ExampleValue } from './ExampleField';
 import { saveWord } from './store';
 import { canSpeak, speak } from './speech';
-import { wordId, type DictEntry, type Word } from './types';
+import { wordId, type DictEntry, type ExamplePair, type Word } from './types';
 
 interface Props {
   words: Word[];
@@ -19,7 +20,8 @@ interface Draft {
   selected: string[]; // 選択中の意味
   ipa: string;
   kana: string;
-  example: string;
+  example: ExampleValue;
+  choices: ExamplePair[]; // Tatoeba の例文候補
 }
 
 export default function AddWord({ words, uid, editing, onEdit, onDone }: Props) {
@@ -43,7 +45,8 @@ export default function AddWord({ words, uid, editing, onEdit, onDone }: Props) 
       selected: [...editing.meanings],
       ipa: editing.ipa,
       kana: editing.kana,
-      example: editing.example,
+      example: { en: editing.example, ja: editing.exampleJa ?? '', source: editing.exampleSource },
+      choices: [],
     };
     setDraft(base);
     suggest(editing.word, new Set(), 1).then((hit) => {
@@ -51,6 +54,7 @@ export default function AddWord({ words, uid, editing, onEdit, onDone }: Props) 
       const extra = splitMeanings(hit[0][1]).filter((m) => !base.candidates.includes(m));
       setDraft((d) => (d ? { ...d, candidates: [...d.candidates, ...extra] } : d));
     });
+    examplesFor(editing.word).then((choices) => alive && setDraft((d) => (d ? { ...d, choices } : d)));
     return () => {
       alive = false;
     };
@@ -70,12 +74,22 @@ export default function AddWord({ words, uid, editing, onEdit, onDone }: Props) 
   // 候補を選んだとき: 辞書の情報でフォームを埋める
   const pick = (e: DictEntry) => {
     setSaved('');
-    setDraft({ word: e[0], candidates: splitMeanings(e[1]), selected: [], ipa: e[2], kana: e[3], example: e[4] });
+    // 例文は Tatoeba の対訳を優先し、無ければ辞書(WordNet)の英文を初期値にする
+    const fallback: ExampleValue = e[4] ? { en: e[4], ja: '', source: 'wordnet' } : { en: '', ja: '' };
+    setDraft({ word: e[0], candidates: splitMeanings(e[1]), selected: [], ipa: e[2], kana: e[3], example: fallback, choices: [] });
+    examplesFor(e[0]).then((choices) => {
+      if (!choices.length) return;
+      setDraft((d) =>
+        d && d.word === e[0]
+          ? { ...d, choices, example: d.example.source === 'wordnet' || !d.example.en ? { en: choices[0][0], ja: choices[0][1], source: 'tatoeba' } : d.example }
+          : d,
+      );
+    });
   };
   // 辞書に無い単語・熟語・表現を手入力で登録する
   const pickManual = () => {
     setSaved('');
-    setDraft({ word: input.trim(), candidates: [], selected: [], ipa: '', kana: '', example: '' });
+    setDraft({ word: input.trim(), candidates: [], selected: [], ipa: '', kana: '', example: { en: '', ja: '' }, choices: [] });
   };
 
   const toggle = (m: string) =>
@@ -102,7 +116,9 @@ export default function AddWord({ words, uid, editing, onEdit, onDone }: Props) 
       meanings: draft.selected,
       ipa: draft.ipa.trim(),
       kana: draft.kana.trim(),
-      example: draft.example.trim(),
+      example: draft.example.en.trim(),
+      exampleJa: draft.example.ja.trim(),
+      exampleSource: draft.example.en.trim() ? (draft.example.source ?? 'manual') : undefined,
       createdAt: editing?.createdAt ?? Date.now(),
       correct: editing?.correct ?? 0,
       wrong: editing?.wrong ?? 0,
@@ -163,12 +179,12 @@ export default function AddWord({ words, uid, editing, onEdit, onDone }: Props) 
         <input className="field" value={draft.ipa} onChange={(e) => setDraft({ ...draft, ipa: e.target.value })} />
         <h3 className="label">カタカナ読み（目安）</h3>
         <input className="field" value={draft.kana} onChange={(e) => setDraft({ ...draft, kana: e.target.value })} />
-        <h3 className="label">例文</h3>
-        <textarea
-          className="field"
-          rows={2}
+        <ExampleField
+          word={draft.word}
+          meanings={draft.selected}
+          choices={draft.choices}
           value={draft.example}
-          onChange={(e) => setDraft({ ...draft, example: e.target.value })}
+          onChange={(example) => setDraft((d) => (d ? { ...d, example } : d))}
         />
 
         <button className="btn primary wide" onClick={save} disabled={draft.selected.length === 0}>

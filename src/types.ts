@@ -5,12 +5,20 @@ export interface Word {
   meanings: string[]; // 日本語の意味(複数可)
   ipa: string; // 発音記号
   kana: string; // カタカナ読み
-  example: string; // 例文
+  example: string; // 例文(英文)
+  exampleJa?: string; // 例文の和訳
+  exampleSource?: ExampleSource; // 例文の出どころ
   createdAt: number; // 登録日時 (ms)
   correct: number; // 学習で1回目から正解した回数
   wrong: number; // 学習で間違えた回数
   lastStudiedAt: number; // 最後に学習した日時 (0 = 未学習)
 }
+
+// tatoeba: Tatoeba の対訳例文 / wordnet: WordNet の英文のみの例文 / ai: AI で作成 / manual: 自分で入力
+export type ExampleSource = 'tatoeba' | 'wordnet' | 'ai' | 'manual';
+
+// 例文1件 [英文, 和訳]
+export type ExamplePair = [string, string];
 
 // 辞書の1項目: [単語, 意味(" / "区切り), 発音記号, カタカナ読み, 例文, 頻度順位(0=不明)]
 export type DictEntry = [string, string, string, string, string, number];

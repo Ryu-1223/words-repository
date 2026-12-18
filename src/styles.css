@@ -147,6 +147,20 @@ ul { list-style: none; }
 .s-word { font-family: var(--serif); font-size: 19px; }
 .s-mean { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 
+/* 例文 */
+.ex-choices { display: flex; flex-direction: column; gap: 6px; }
+.ex-choice {
+  border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 8px 12px;
+  text-align: left; display: flex; flex-direction: column; gap: 2px;
+}
+.ex-choice.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.ex-en { font-family: var(--serif); font-size: 16px; }
+.ex-ja, .example-ja { font-size: 13px; color: var(--muted); }
+.credit { font-size: 11px; color: var(--muted); }
+.credit a { color: inherit; }
+.credit.footer { margin-top: 24px; text-align: center; line-height: 1.6; }
+.btn.ai { border-color: #7a5af5; color: #5b3fd6; background: #f4f1ff; }
+
 /* ---------- 単語帳 ---------- */
 .list-head { display: flex; align-items: baseline; justify-content: space-between; }
 .word-list li { border-bottom: 1px solid var(--line); }
@@ -196,6 +210,7 @@ ul { list-style: none; }
 .card-meanings { font-size: 21px; font-weight: 700; line-height: 1.5; }
 .card-meanings li + li { margin-top: 4px; }
 .card-example { font-family: var(--serif); font-style: italic; font-size: 16px; margin-top: 8px; }
+.card-example-ja { font-size: 13px; color: var(--muted); }
 .card-similar { font-size: 12px; color: var(--muted); }
 
 /* スワイプ方向を示すスタンプ */

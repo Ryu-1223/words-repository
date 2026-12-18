@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { deleteWord } from './store';
+import { aiAvailable, deleteWord, generateExample, saveWord } from './store';
 import { findSimilar } from './similar';
 import { canSpeak, speak } from './speech';
 import type { Word } from './types';
@@ -14,6 +14,8 @@ interface Props {
 export default function WordList({ words, uid, onEdit, onAdd }: Props) {
   const [query, setQuery] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiError, setAiError] = useState('');
 
   // 新しく登録した順に並べ、英語・日本語のどちらでも絞り込めるようにする
   const shown = useMemo(() => {
@@ -48,7 +50,12 @@ export default function WordList({ words, uid, onEdit, onAdd }: Props) {
       <ul className="word-list">
         {shown.map((w) => (
           <li key={w.id}>
-            <button onClick={() => setOpenId(w.id)}>
+            <button
+              onClick={() => {
+                setOpenId(w.id);
+                setAiError('');
+              }}
+            >
               <span className="w-word">{w.word}</span>
               <span className="w-mean">{w.meanings.join('、')}</span>
             </button>
@@ -79,15 +86,42 @@ export default function WordList({ words, uid, onEdit, onAdd }: Props) {
               ))}
             </ul>
             {open.example && (
-              <p className="example">
-                {open.example}
-                {canSpeak && (
-                  <button className="icon-btn small" aria-label="例文を聞く" onClick={() => speak(open.example)}>
-                    🔊
-                  </button>
-                )}
-              </p>
+              <div>
+                <p className="example">
+                  {open.example}
+                  {canSpeak && (
+                    <button className="icon-btn small" aria-label="例文を聞く" onClick={() => speak(open.example)}>
+                      🔊
+                    </button>
+                  )}
+                </p>
+                {open.exampleJa && <p className="example-ja">{open.exampleJa}</p>}
+                {open.exampleSource === 'tatoeba' && <p className="credit">例文: Tatoeba (CC BY 2.0 FR)</p>}
+                {open.exampleSource === 'ai' && <p className="credit">AI で作った例文（Gemini）</p>}
+              </div>
             )}
+            {/* AI で例文を作る(生成済みの単語では出さない) */}
+            {aiAvailable && open.exampleSource !== 'ai' && (
+              <button
+                className="btn ai"
+                disabled={aiBusy}
+                onClick={async () => {
+                  setAiBusy(true);
+                  setAiError('');
+                  try {
+                    const ex = await generateExample(open.word, open.meanings);
+                    await saveWord(uid, { ...open, example: ex.en, exampleJa: ex.ja, exampleSource: 'ai' });
+                  } catch (e) {
+                    setAiError((e as Error).message);
+                  } finally {
+                    setAiBusy(false);
+                  }
+                }}
+              >
+                {aiBusy ? '例文を作っています…' : open.example ? '✨ AI で例文を作り直す' : '✨ AI で例文を作る'}
+              </button>
+            )}
+            {aiError && <p className="warn-text small">{aiError}</p>}
             {similar.length > 0 && (
               <>
                 <h3 className="label">似ている登録済み単語</h3>
@@ -126,6 +160,9 @@ export default function WordList({ words, uid, onEdit, onAdd }: Props) {
           </div>
         </div>
       )}
+      <p className="credit footer">
+        辞書: EJDict (CC0) / 発音: ipa-dict / 例文: <a href="https://tatoeba.org/" target="_blank" rel="noreferrer">Tatoeba</a> (CC BY 2.0 FR)・WordNet・AI (Gemini)
+      </p>
     </section>
   );
 }

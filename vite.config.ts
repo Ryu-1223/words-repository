@@ -27,11 +27,17 @@ export default defineConfig({
       workbox: {
         // 辞書 JSON は大きいので事前キャッシュせず、使った頭文字の分だけ保存する
         globPatterns: ['**/*.{js,css,html,svg,png}'],
+        navigateFallbackDenylist: [/^\/api\//], // API は Service Worker で横取りしない
         runtimeCaching: [
           {
             urlPattern: /\/dict\/.*\.json$/,
             handler: 'CacheFirst',
             options: { cacheName: 'dict', expiration: { maxEntries: 40 } },
+          },
+          {
+            urlPattern: /\/ex\/.*\.json$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'examples', expiration: { maxEntries: 300 } },
           },
         ],
       },

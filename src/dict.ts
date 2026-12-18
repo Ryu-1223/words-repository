@@ -1,4 +1,4 @@
-import type { DictEntry } from './types';
+import type { DictEntry, ExamplePair } from './types';
 
 // 頭文字ごとの辞書ファイルを必要になった時点で読み込み、メモリに保持する
 const cache = new Map<string, Promise<DictEntry[]>>();
@@ -15,6 +15,26 @@ function load(letter: string): Promise<DictEntry[]> {
     cache.set(letter, p);
   }
   return p;
+}
+
+// Tatoeba の英日対訳例文。頭2文字ごとのファイルを必要になった時点で読み込む
+const exCache = new Map<string, Promise<Record<string, ExamplePair[]>>>();
+
+export async function examplesFor(word: string): Promise<ExamplePair[]> {
+  const w = word.trim().toLowerCase().replace(/\s+/g, ' ');
+  if (!/^[a-z]/.test(w)) return [];
+  const key = w.slice(0, 2).replace(/[^a-z]/g, '_');
+  let p = exCache.get(key);
+  if (!p) {
+    p = fetch(`/ex/${key}.json`)
+      .then((r) => (r.ok ? (r.json() as Promise<Record<string, ExamplePair[]>>) : {}))
+      .catch(() => {
+        exCache.delete(key);
+        return {};
+      });
+    exCache.set(key, p);
+  }
+  return (await p)[w] ?? [];
 }
 
 // 入力途中の文字列から候補を返す(よく使われる単語を優先)

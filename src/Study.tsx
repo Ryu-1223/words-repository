@@ -181,6 +181,7 @@ export default function Study({ words, uid, onAdd }: Props) {
                 ))}
               </ul>
               {current.example && <p className="card-example">{current.example}</p>}
+              {current.exampleJa && <p className="card-example-ja">{current.exampleJa}</p>}
               {similar.length > 0 && (
                 <p className="card-similar">似ている単語: {similar.map((s) => s.word.word).join(', ')}</p>
               )}

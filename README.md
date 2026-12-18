@@ -5,7 +5,8 @@
 ## 機能
 
 - 単語の追加: 入力に応じて未登録の単語候補を表示し、選ぶと日本語の意味の候補から覚えたい意味を選べる。登録済みの単語を入力すると警告を出して二重登録を防ぐ。辞書に無い熟語などは手入力で登録できる。
-- 単語ごとの情報: 意味、発音記号、カタカナ読み(目安)、読み上げ音声、例文、スペルや意味が似ている登録済み単語。
+- 単語ごとの情報: 意味、発音記号、カタカナ読み(目安)、読み上げ音声、例文と和訳、スペルや意味が似ている登録済み単語。
+- 例文: Tatoeba の英日対訳から候補を選べる。無い場合や別の例文が欲しい場合は「AI で例文を作る」(Gemini)で、選んだ意味に合った例文と和訳を作れる。AI の例文は単語に保存し、作り直さない。
 - カード学習: 10枚で一区切り。表(英語と発音記号)を見て意味を考え、タップで裏(意味と例文)を確認。合っていたら右、間違っていたら左へスワイプし、間違えたカードは山の一番後ろに回る。全カードが無くなるまで繰り返す。
 - データ保存: Firebase (Firestore)。初回起動時に自動で匿名ログインし、任意で「ユーザー名で引き継ぐ」からユーザー名と4桁の数字を登録すると、別の端末でも「ユーザー名でログイン」で同じ単語帳を使える。ログイン時、そのブラウザで匿名のまま登録していた単語は確認のうえ統合する。Firebase 未設定の場合は端末内(localStorage)に保存する。
 
@@ -23,6 +24,23 @@ npm run dev
 3. Firestore Database を作成し、ルールに `firestore.rules` の内容を設定する。
 4. `.env.example` を参考に、`VITE_FIREBASE_*` の4つの値を `.env.local` と Vercel の環境変数に設定する。
 
+## AI 例文の設定 (Vercel の環境変数)
+
+`api/example.ts` (Vercel のサーバーレス関数) が Gemini API を呼ぶ。Firebase の ID トークンを検証し、1人あたり・全体の1日の回数上限を Firestore (`aiUsage`) で数え、生成した例文を `aiExamples` に保存して同じ単語・意味では再利用する。
+
+- `GEMINI_API_KEY` (必須): Google AI Studio で発行した API キー
+- `FIREBASE_SERVICE_ACCOUNT` (必須): Firebase のサービスアカウント鍵(JSON をそのまま貼る)
+- `GEMINI_MODEL` (任意): 既定 `gemini-3.5-flash-lite`
+- `AI_DAILY_LIMIT_PER_USER` / `AI_DAILY_LIMIT_TOTAL` (任意): 既定 20 / 300
+
+設定状況は `GET /api/example` で確認できる(キーの値は返さない)。
+
+## テスト
+
+```
+npm test
+```
+
 ## 辞書データ
 
 `public/dict/*.json` は `scripts/build-dict.mjs` で以下のデータから生成している。
@@ -30,6 +48,6 @@ npm run dev
 - 英和辞書: [EJDict-hand](https://github.com/kujirahand/EJDict) (CC0)
 - 発音記号: [ipa-dict](https://github.com/open-dict-data/ipa-dict) (MIT)
 - 単語の頻度順位: [FrequencyWords](https://github.com/hermitdave/FrequencyWords) (MIT、元データは OpenSubtitles)
-- 例文: [WordNet](https://wordnet.princeton.edu/) (WordNet License)
+- 例文: [Tatoeba](https://tatoeba.org/) (CC BY 2.0 FR) の英日対訳、[WordNet](https://wordnet.princeton.edu/) (WordNet License)
 
 カタカナ読みは発音記号から規則で自動生成した目安であり、登録時に修正できる。

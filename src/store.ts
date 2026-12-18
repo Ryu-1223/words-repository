@@ -40,6 +40,7 @@ const auth = app ? getAuth(app) : null;
 const db = app
   ? initializeFirestore(app, {
       localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+      ignoreUndefinedProperties: true, // 例文が無い単語などで undefined の項目を保存しない
     })
   : null;
 
@@ -136,6 +137,28 @@ export function authErrorMessage(e: unknown): string {
 // ログアウト(ユーザー名でログイン中のときだけ使う)。ログアウト後は新しい匿名アカウントになる
 export async function logout(): Promise<void> {
   if (auth) await signOut(auth);
+}
+
+// ---------- AI 例文 ----------
+// サーバー(/api/example)に単語と意味を送り、AI で作った例文と和訳を受け取る
+export const aiAvailable = firebaseEnabled;
+
+export async function generateExample(word: string, meanings: string[]): Promise<{ en: string; ja: string }> {
+  const user = auth?.currentUser;
+  if (!user) throw new Error('ログインしていないため AI 例文を使えない。');
+  let res: Response;
+  try {
+    res = await fetch('/api/example', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await user.getIdToken()}` },
+      body: JSON.stringify({ word, meanings }),
+    });
+  } catch {
+    throw new Error('通信できなかった。電波の状況を確認してほしい。');
+  }
+  const data = (await res.json().catch(() => ({}))) as { en?: string; ja?: string; error?: string };
+  if (!res.ok || !data.en || !data.ja) throw new Error(data.error ?? `AI で例文を作れなかった。(${res.status})`);
+  return { en: data.en, ja: data.ja };
 }
 
 // ---------- 単語データ ----------
