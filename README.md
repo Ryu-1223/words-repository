@@ -62,3 +62,5 @@ npx tsx --test tests/rules.emulator.ts
 - 例文: [Tatoeba](https://tatoeba.org/) (CC BY 2.0 FR) の英日対訳、[WordNet](https://wordnet.princeton.edu/) (WordNet License)
 
 カタカナ読みは発音記号から規則で自動生成した目安であり、登録時に修正できる。
+
+各データのライセンス全文は [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) にまとめてあり、アプリの単語一覧の下「クレジットとライセンスを見る」からも見られる。この2つは `scripts/build-notices.mjs` で配布元のライセンスファイルから生成する。

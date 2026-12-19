@@ -4,6 +4,7 @@ import { findSimilar } from './similar';
 import { canSpeak, speak } from './speech';
 import { effectiveLevel, isDue, stored } from './srs';
 import LevelMeter, { StageSummary } from './LevelMeter';
+import Credits from './Credits';
 import type { Role, Word } from './types';
 
 interface Props {
@@ -19,6 +20,7 @@ export default function WordList({ words, uid, viewer = 'student', onEdit, onAdd
   const [byFilter, setByFilter] = useState<'all' | Role>('all'); // 追加者で絞り込み
   const [sort, setSort] = useState<'new' | 'level'>('new'); // 並び順: 新しい順 / 理解度が低い順
   const [openId, setOpenId] = useState<string | null>(null);
+  const [showCredits, setShowCredits] = useState(false); // クレジット画面
   const [aiBusy, setAiBusy] = useState(false);
   const [aiError, setAiError] = useState('');
 
@@ -50,6 +52,10 @@ export default function WordList({ words, uid, viewer = 'student', onEdit, onAdd
         <button className="btn primary" onClick={onAdd}>
           単語・表現を追加する
         </button>
+        <button className="link credit" onClick={() => setShowCredits(true)}>
+          クレジットとライセンス
+        </button>
+        {showCredits && <Credits onClose={() => setShowCredits(false)} />}
       </section>
     );
   }
@@ -208,8 +214,13 @@ export default function WordList({ words, uid, viewer = 'student', onEdit, onAdd
         </div>
       )}
       <p className="credit footer">
-        辞書: EJDict (CC0) / 発音: ipa-dict / 例文: <a href="https://tatoeba.org/" target="_blank" rel="noreferrer">Tatoeba</a> (CC BY 2.0 FR)・WordNet・AI (Gemini)
+        辞書: EJDict (CC0) / 発音: ipa-dict (MIT) / 例文: Tatoeba (CC BY 2.0 FR)・WordNet・AI (Gemini)
+        <br />
+        <button className="link" onClick={() => setShowCredits(true)}>
+          クレジットとライセンスを見る
+        </button>
       </p>
+      {showCredits && <Credits onClose={() => setShowCredits(false)} />}
     </section>
   );
 }
