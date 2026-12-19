@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { aiAvailable, deleteWord, generateExample, saveWord } from './store';
 import { findSimilar } from './similar';
 import { canSpeak, speak } from './speech';
+import { effectiveLevel, isDue, stored } from './srs';
+import LevelMeter, { StageSummary } from './LevelMeter';
 import type { Role, Word } from './types';
 
 interface Props {
@@ -15,6 +17,7 @@ interface Props {
 export default function WordList({ words, uid, viewer = 'student', onEdit, onAdd }: Props) {
   const [query, setQuery] = useState('');
   const [byFilter, setByFilter] = useState<'all' | Role>('all'); // 追加者で絞り込み
+  const [sort, setSort] = useState<'new' | 'level'>('new'); // 並び順: 新しい順 / 理解度が低い順
   const [openId, setOpenId] = useState<string | null>(null);
   const [aiBusy, setAiBusy] = useState(false);
   const [aiError, setAiError] = useState('');
@@ -25,8 +28,10 @@ export default function WordList({ words, uid, viewer = 'student', onEdit, onAdd
     return words
       .filter((w) => !q || w.word.toLowerCase().includes(q) || w.meanings.some((m) => m.includes(q)))
       .filter((w) => byFilter === 'all' || (w.addedBy ?? 'student') === byFilter)
-      .sort((a, b) => b.createdAt - a.createdAt);
-  }, [words, query, byFilter]);
+      .sort((a, b) =>
+        sort === 'level' ? effectiveLevel(a) - effectiveLevel(b) || b.createdAt - a.createdAt : b.createdAt - a.createdAt,
+      );
+  }, [words, query, byFilter, sort]);
   const teacherCount = words.filter((w) => w.addedBy === 'teacher').length;
   // 追加者の表示: 講師の画面では両方、生徒の画面では講師が追加したものだけ印を付ける
   const addedLabel = (w: Word) =>
@@ -55,7 +60,16 @@ export default function WordList({ words, uid, viewer = 'student', onEdit, onAdd
         <h2 className="title">単語帳</h2>
         <span className="muted">{words.length} 語</span>
       </div>
+      <StageSummary words={words} />
       <input className="field" placeholder="単語・意味で検索" value={query} onChange={(e) => setQuery(e.target.value)} />
+      <div className="seg small-seg">
+        <button className={sort === 'new' ? 'on' : ''} onClick={() => setSort('new')}>
+          新しい順
+        </button>
+        <button className={sort === 'level' ? 'on' : ''} onClick={() => setSort('level')}>
+          理解度が低い順
+        </button>
+      </div>
       {(viewer === 'teacher' || teacherCount > 0) && (
         <div className="seg small-seg">
           {(['all', 'teacher', 'student'] as const).map((f) => (
@@ -79,6 +93,7 @@ export default function WordList({ words, uid, viewer = 'student', onEdit, onAdd
                 {addedLabel(w) && <span className={w.addedBy === 'teacher' ? 'by teacher' : 'by'}>{addedLabel(w)}</span>}
               </span>
               <span className="w-mean">{w.meanings.join('、')}</span>
+              <LevelMeter level={effectiveLevel(w)} compact />
             </button>
           </li>
         ))}
@@ -156,8 +171,19 @@ export default function WordList({ words, uid, viewer = 'student', onEdit, onAdd
                 </div>
               </>
             )}
+            <div className="level-detail">
+              <span>理解度 Lv {effectiveLevel(open)} / 7</span>
+              <LevelMeter level={effectiveLevel(open)} />
+            </div>
             <p className="muted stats">
               学習記録: 正解 {open.correct} 回 / 間違い {open.wrong} 回
+              {open.lastStudiedAt > 0 && (
+                <>
+                  {' '}
+                  / 最終学習 {new Date(open.lastStudiedAt).toLocaleDateString('ja-JP')} / 次の復習{' '}
+                  {isDue(open) ? '今日' : new Date(stored(open).dueAt).toLocaleDateString('ja-JP')}
+                </>
+              )}
             </p>
             <div className="row end">
               <button

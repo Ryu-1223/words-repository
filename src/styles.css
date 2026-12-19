@@ -245,3 +245,31 @@ ul { list-style: none; }
 @media (prefers-reduced-motion: reduce) {
   .card, .card-drag.settle, .progress-bar div { transition: none; }
 }
+
+/* ---------- 理解度 ---------- */
+/* 段階の色: 未習得=灰, 学習中=赤, 定着中=橙, ほぼ定着=青緑, 定着=緑 */
+.level, .stage-bar i, .stage-legend span { --c: #b9b3a6; }
+.level.learning, .stage-bar i.learning, .stage-legend .learning { --c: #d9482b; }
+.level.growing, .stage-bar i.growing, .stage-legend .growing { --c: #d98a1f; }
+.level.almost, .stage-bar i.almost, .stage-legend .almost { --c: #2b8a9a; }
+.level.mastered, .stage-bar i.mastered, .stage-legend .mastered { --c: #2f7d5b; }
+.level { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--c); }
+.level-dots { display: inline-flex; gap: 3px; }
+.level-dots i { width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--c); }
+.level-dots i.on { background: var(--c); }
+.level.compact { margin-top: 4px; }
+.level.compact .level-dots i { width: 6px; height: 6px; }
+.card .level { margin-top: 12px; justify-content: center; }
+.level-detail { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 14px; }
+.stage-summary { margin: 8px 0 10px; width: 100%; }
+.stage-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--line); }
+.stage-bar i { background: var(--c); }
+.stage-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11px; color: var(--muted); margin-top: 4px; }
+.stage-legend span::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: var(--c); margin-right: 3px; }
+.due-count { margin: 6px 0 10px; }
+.due-count b { font-size: 22px; color: var(--accent); }
+.level-changes { list-style: none; margin: 12px 0 16px; text-align: left; width: 100%; max-width: 360px; }
+.level-changes li { display: flex; justify-content: space-between; border-bottom: 1px solid var(--line); padding: 4px 0; font-size: 14px; }
+.level-changes li span:first-child { font-family: var(--serif); }
+.level-changes .up { color: var(--ok); }
+.level-changes .down { color: var(--accent); }

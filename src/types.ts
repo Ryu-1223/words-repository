@@ -12,6 +12,8 @@ export interface Word {
   correct: number; // 学習で1回目から正解した回数
   wrong: number; // 学習で間違えた回数
   lastStudiedAt: number; // 最後に学習した日時 (0 = 未学習)
+  level?: number; // 理解度レベル 0〜7(最後に学習した時点。無い既存データは srs.ts で推定する)
+  dueAt?: number; // 次に復習すべき日時 (ms, 0 = すぐ)
   addedBy?: Role; // 追加した人の役割(無い既存データは生徒が追加したものとみなす)
 }
 

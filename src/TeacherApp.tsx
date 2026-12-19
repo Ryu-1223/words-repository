@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { StageSummary } from './LevelMeter';
 import type { User } from 'firebase/auth';
 import AddWord from './AddWord';
 import WordList from './WordList';
@@ -130,6 +131,7 @@ function StudentRow({ uid, onOpen }: { uid: string; onOpen: () => void }) {
         <span className="w-mean">
           {words.length} 語（講師が追加 {byTeacher} 語）
         </span>
+        {words.length > 0 && <StageSummary words={words} />}
       </button>
     </li>
   );

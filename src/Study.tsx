@@ -1,7 +1,9 @@
 import { useMemo, useRef, useState } from 'react';
 import { saveWord } from './store';
+import LevelMeter from './LevelMeter';
 import { findSimilar } from './similar';
 import { canSpeak, speak } from './speech';
+import { effectiveLevel, isDue, nextState, pickDeck, stageOf } from './srs';
 import type { Word } from './types';
 
 interface Props {
@@ -12,25 +14,14 @@ interface Props {
 
 const DECK_SIZE = 10; // 1区切りの枚数
 const SWIPE_THRESHOLD = 90; // これ以上横に動かして離すとスワイプ確定 (px)
-
-// 出題する10語を選ぶ: 苦手な単語(間違いが多い)と、長く学習していない単語を優先する
-function pickDeck(words: Word[]): Word[] {
-  const sorted = [...words].sort(
-    (a, b) => a.correct - 2 * a.wrong - (b.correct - 2 * b.wrong) || a.lastStudiedAt - b.lastStudiedAt,
-  );
-  const deck = sorted.slice(0, DECK_SIZE);
-  // 出題順はシャッフルする
-  for (let i = deck.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [deck[i], deck[j]] = [deck[j], deck[i]];
-  }
-  return deck;
-}
+// 忘却を反映した現在のレベル
+const levelNow = (w: Word) => effectiveLevel(w);
 
 export default function Study({ words, uid, onAdd }: Props) {
   const [queue, setQueue] = useState<Word[] | null>(null); // null = 開始前
   const [total, setTotal] = useState(0);
   const [missed, setMissed] = useState<Set<string>>(new Set()); // 1回でも間違えた単語
+  const [ups, setUps] = useState<{ word: string; from: number; to: number }[]>([]); // このセッションのレベル変化
   const [flipped, setFlipped] = useState(false);
   const [dx, setDx] = useState(0); // ドラッグ中の横移動量
   const [leaving, setLeaving] = useState<'left' | 'right' | null>(null); // 飛んでいくアニメーション中
@@ -40,10 +31,11 @@ export default function Study({ words, uid, onAdd }: Props) {
   const similar = useMemo(() => (current ? findSimilar(current, words, 3) : []), [current, words]);
 
   const start = () => {
-    const deck = pickDeck(words);
+    const deck = pickDeck(words, DECK_SIZE);
     setQueue(deck);
     setTotal(deck.length);
     setMissed(new Set());
+    setUps([]);
     setFlipped(false);
   };
 
@@ -53,13 +45,19 @@ export default function Study({ words, uid, onAdd }: Props) {
     setLeaving(dir);
     setTimeout(() => {
       if (dir === 'right') {
-        // 1回目で正解なら correct、途中で間違えていたら wrong を加算して記録する
+        // 1回目で正解なら correct、途中で間違えていたら wrong を加算し、理解度レベルと次の復習日を更新する
+        // 表のまま右スワイプ(意味を見ずに即答)は、裏を見てからの正解より大きく上げる
         const wasMissed = missed.has(current.id);
+        const now = Date.now();
+        const next = nextState(current, wasMissed ? 'missed' : flipped ? 'back' : 'front', now);
+        setUps([...ups, { word: current.word, from: levelNow(current), to: next.level }]);
         void saveWord(uid, {
           ...current,
           correct: current.correct + (wasMissed ? 0 : 1),
           wrong: current.wrong + (wasMissed ? 1 : 0),
-          lastStudiedAt: Date.now(),
+          lastStudiedAt: now,
+          level: next.level,
+          dueAt: next.dueAt,
         });
         setQueue(queue.slice(1));
       } else {
@@ -121,10 +119,14 @@ export default function Study({ words, uid, onAdd }: Props) {
       </section>
     );
   }
+  const dueCount = words.filter((w) => isDue(w)).length;
   if (!queue) {
     return (
       <section className="panel empty">
         <h2 className="title">カード学習</h2>
+        <p className="due-count">
+          今日復習する単語: <b>{dueCount}</b> 語
+        </p>
         <p className="muted">
           {Math.min(DECK_SIZE, words.length)} 枚で一区切り。表の英語を見て意味を考え、タップで裏返して答え合わせをする。
           合っていたら右、間違っていたら左へスワイプ。自信がある単語は裏返さずにそのままスワイプしてもよい。全部のカードが無くなるまで繰り返す。
@@ -143,6 +145,16 @@ export default function Study({ words, uid, onAdd }: Props) {
         <p className="muted">
           1回目で正解: {total - missed.size} 枚 / やり直した: {missed.size} 枚
         </p>
+        <ul className="level-changes">
+          {ups.map((u) => (
+            <li key={u.word}>
+              <span>{u.word}</span>
+              <span className={u.to > u.from ? 'up' : u.to < u.from ? 'down' : ''}>
+                Lv {u.from} → {u.to}（{stageOf(u.to).label}）
+              </span>
+            </li>
+          ))}
+        </ul>
         <button className="btn primary" onClick={start}>
           次の{Math.min(DECK_SIZE, words.length)}枚へ
         </button>
@@ -179,6 +191,7 @@ export default function Study({ words, uid, onAdd }: Props) {
             <div className="face front">
               <p className="card-word">{current.word}</p>
               {current.ipa && <p className="card-ipa">/{current.ipa}/</p>}
+              <LevelMeter level={levelNow(current)} />
               <p className="card-hint">タップで答えを見る／自信があればそのまま左右にスワイプ</p>
             </div>
             {/* 裏: 意味と例文 */}
