@@ -34,7 +34,7 @@ export default function Study({ words, uid, onAdd }: Props) {
   const [flipped, setFlipped] = useState(false);
   const [dx, setDx] = useState(0); // ドラッグ中の横移動量
   const [leaving, setLeaving] = useState<'left' | 'right' | null>(null); // 飛んでいくアニメーション中
-  const drag = useRef<{ x: number; moved: boolean } | null>(null);
+  const drag = useRef<{ x: number; y: number; dx: number; moved: boolean } | null>(null);
 
   const current = queue?.[0] ?? null;
   const similar = useMemo(() => (current ? findSimilar(current, words, 3) : []), [current, words]);
@@ -72,30 +72,42 @@ export default function Study({ words, uid, onAdd }: Props) {
     }, 220);
   };
 
-  // ---------- ポインタ操作(タップでめくる / 裏面で左右にスワイプ) ----------
+  // ---------- ポインタ操作(タップでめくる / 表でも裏でも左右にスワイプで判定) ----------
+  // タップとスワイプの区別: 指がほぼ動かずに離れたらタップ、横に一定以上動いたらスワイプ
+  const TAP_SLOP = 10; // これ以下の移動ならタップ扱い (px)
   const onDown = (e: React.PointerEvent) => {
-    if (leaving) return;
-    drag.current = { x: e.clientX, moved: false };
+    if (leaving || !e.isPrimary) return;
+    drag.current = { x: e.clientX, y: e.clientY, dx: 0, moved: false };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
   const onMove = (e: React.PointerEvent) => {
-    if (!drag.current) return;
-    const d = e.clientX - drag.current.x;
-    if (Math.abs(d) > 8) drag.current.moved = true;
-    if (flipped) setDx(d); // 答えを見る前はスワイプさせない
+    const d = drag.current;
+    if (!d) return;
+    const mx = e.clientX - d.x;
+    const my = e.clientY - d.y;
+    if (Math.abs(mx) > TAP_SLOP || Math.abs(my) > TAP_SLOP) d.moved = true;
+    d.dx = mx;
+    setDx(mx);
   };
   const onUp = () => {
-    if (!drag.current) return;
-    const moved = drag.current.moved;
+    const d = drag.current;
+    if (!d) return;
     drag.current = null;
-    if (!moved) {
+    if (!d.moved) {
+      // タップ: 表裏をめくる
       setFlipped((f) => !f);
       setDx(0);
-    } else if (flipped && Math.abs(dx) > SWIPE_THRESHOLD) {
-      decide(dx > 0 ? 'right' : 'left');
+    } else if (Math.abs(d.dx) > SWIPE_THRESHOLD) {
+      // スワイプ: 表のままでも判定する(右=正解、左=間違い)
+      decide(d.dx > 0 ? 'right' : 'left');
     } else {
-      setDx(0);
+      setDx(0); // 動きが小さい・縦方向だけなら元に戻す
     }
+  };
+  // ブラウザがジェスチャーを横取りした(縦スクロール等)ときは、めくらずに元へ戻す
+  const onCancel = () => {
+    drag.current = null;
+    setDx(0);
   };
 
   // ---------- 開始前 ----------
@@ -115,7 +127,7 @@ export default function Study({ words, uid, onAdd }: Props) {
         <h2 className="title">カード学習</h2>
         <p className="muted">
           {Math.min(DECK_SIZE, words.length)} 枚で一区切り。表の英語を見て意味を考え、タップで裏返して答え合わせをする。
-          合っていたら右、間違っていたら左へスワイプ。全部のカードが無くなるまで繰り返す。
+          合っていたら右、間違っていたら左へスワイプ。自信がある単語は裏返さずにそのままスワイプしてもよい。全部のカードが無くなるまで繰り返す。
         </p>
         <button className="btn primary" onClick={start}>
           学習を始める
@@ -160,14 +172,14 @@ export default function Study({ words, uid, onAdd }: Props) {
           onPointerDown={onDown}
           onPointerMove={onMove}
           onPointerUp={onUp}
-          onPointerCancel={onUp}
+          onPointerCancel={onCancel}
         >
           <div className={flipped ? 'card flipped' : 'card'}>
             {/* 表: 英語と発音記号 */}
             <div className="face front">
               <p className="card-word">{current.word}</p>
               {current.ipa && <p className="card-ipa">/{current.ipa}/</p>}
-              <p className="card-hint">タップして答えを見る</p>
+              <p className="card-hint">タップで答えを見る／自信があればそのまま左右にスワイプ</p>
             </div>
             {/* 裏: 意味と例文 */}
             <div className="face back">
