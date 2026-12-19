@@ -2,17 +2,19 @@ import { useMemo, useState } from 'react';
 import { aiAvailable, deleteWord, generateExample, saveWord } from './store';
 import { findSimilar } from './similar';
 import { canSpeak, speak } from './speech';
-import type { Word } from './types';
+import type { Role, Word } from './types';
 
 interface Props {
   words: Word[];
   uid: string | null;
+  viewer?: Role; // 見ている人の役割(講師なら追加者の区別などを強調する)
   onEdit: (w: Word) => void;
   onAdd: () => void;
 }
 
-export default function WordList({ words, uid, onEdit, onAdd }: Props) {
+export default function WordList({ words, uid, viewer = 'student', onEdit, onAdd }: Props) {
   const [query, setQuery] = useState('');
+  const [byFilter, setByFilter] = useState<'all' | Role>('all'); // 追加者で絞り込み
   const [openId, setOpenId] = useState<string | null>(null);
   const [aiBusy, setAiBusy] = useState(false);
   const [aiError, setAiError] = useState('');
@@ -22,8 +24,13 @@ export default function WordList({ words, uid, onEdit, onAdd }: Props) {
     const q = query.trim().toLowerCase();
     return words
       .filter((w) => !q || w.word.toLowerCase().includes(q) || w.meanings.some((m) => m.includes(q)))
+      .filter((w) => byFilter === 'all' || (w.addedBy ?? 'student') === byFilter)
       .sort((a, b) => b.createdAt - a.createdAt);
-  }, [words, query]);
+  }, [words, query, byFilter]);
+  const teacherCount = words.filter((w) => w.addedBy === 'teacher').length;
+  // 追加者の表示: 講師の画面では両方、生徒の画面では講師が追加したものだけ印を付ける
+  const addedLabel = (w: Word) =>
+    w.addedBy === 'teacher' ? '先生が追加' : viewer === 'teacher' ? '生徒が追加' : '';
 
   const open = words.find((w) => w.id === openId) ?? null;
   const similar = useMemo(() => (open ? findSimilar(open, words) : []), [open, words]);
@@ -32,7 +39,9 @@ export default function WordList({ words, uid, onEdit, onAdd }: Props) {
     return (
       <section className="panel empty">
         <p className="empty-lead">まだ単語が登録されていない</p>
-        <p className="muted">授業や自習でメモした、知らなかった単語を登録するところから始める。</p>
+        <p className="muted">
+          {viewer === 'teacher' ? '生徒に覚えてほしい単語を追加できる。' : '授業や自習でメモした、知らなかった単語を登録するところから始める。'}
+        </p>
         <button className="btn primary" onClick={onAdd}>
           単語・表現を追加する
         </button>
@@ -47,6 +56,15 @@ export default function WordList({ words, uid, onEdit, onAdd }: Props) {
         <span className="muted">{words.length} 語</span>
       </div>
       <input className="field" placeholder="単語・意味で検索" value={query} onChange={(e) => setQuery(e.target.value)} />
+      {(viewer === 'teacher' || teacherCount > 0) && (
+        <div className="seg small-seg">
+          {(['all', 'teacher', 'student'] as const).map((f) => (
+            <button key={f} className={byFilter === f ? 'on' : ''} onClick={() => setByFilter(f)}>
+              {f === 'all' ? `すべて ${words.length}` : f === 'teacher' ? `先生が追加 ${teacherCount}` : `生徒が追加 ${words.length - teacherCount}`}
+            </button>
+          ))}
+        </div>
+      )}
       <ul className="word-list">
         {shown.map((w) => (
           <li key={w.id}>
@@ -56,7 +74,10 @@ export default function WordList({ words, uid, onEdit, onAdd }: Props) {
                 setAiError('');
               }}
             >
-              <span className="w-word">{w.word}</span>
+              <span className="w-word">
+                {w.word}
+                {addedLabel(w) && <span className={w.addedBy === 'teacher' ? 'by teacher' : 'by'}>{addedLabel(w)}</span>}
+              </span>
               <span className="w-mean">{w.meanings.join('、')}</span>
             </button>
           </li>

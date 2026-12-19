@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
-import { authErrorMessage, firebaseEnabled, logout, retryAnonymous, usernameOf, watchUser, watchWords } from './store';
-import AccountDialog from './AccountDialog';
-import type { Word } from './types';
+import { authErrorMessage, firebaseEnabled, isTeacherUser, retryAnonymous, usernameOf, watchProfile, watchUser, watchWords } from './store';
+import AccountSheet from './AccountSheet';
+import TeacherApp from './TeacherApp';
+import type { Profile, Word } from './types';
 import AddWord from './AddWord';
 import WordList from './WordList';
 import Study from './Study';
@@ -17,7 +18,8 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('list');
   const [editing, setEditing] = useState<Word | null>(null); // 編集中の単語(追加タブを編集モードで開く)
   const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null); // 連携の結果などのお知らせ
-  const [accountOpen, setAccountOpen] = useState(false); // 「ユーザー名で引き継ぐ」ダイアログ
+  const [accountOpen, setAccountOpen] = useState(false); // 「アカウント」シート
+  const [profile, setProfile] = useState<Profile | null>(null); // 役割(講師・生徒)と表示名
   const [, setTick] = useState(0); // 登録後に isAnonymous の表示を更新するため
 
   // ログイン状態の監視(未ログインなら自動で匿名ログインされる)
@@ -48,12 +50,12 @@ export default function App() {
     return watchWords(uid, setWords);
   }, [uid, canUse]);
 
-  const doLogout = () => {
-    if (confirm('ログアウトすると、このブラウザでは新しい空の単語帳になる。「ユーザー名でログイン」すれば今の単語帳に戻れる。ログアウトする？')) {
-      void logout();
-      setNotice(null);
-    }
-  };
+  // プロフィール(役割)の購読。講師なら講師用の画面に切り替える
+  useEffect(() => {
+    setProfile(null);
+    if (!user || !firebaseEnabled) return;
+    return watchProfile(user, setProfile);
+  }, [user]);
 
   if (!authReady) return <div className="center-screen muted">読み込み中…</div>;
 
@@ -75,6 +77,10 @@ export default function App() {
 
   const anonymous = firebaseEnabled && (user?.isAnonymous ?? true);
 
+  // 講師アカウントなら講師の画面
+  if (user && profile?.role === 'teacher') return <TeacherApp user={user} profile={profile} />;
+  if (isTeacherUser(user) && !profile) return <div className="center-screen muted">読み込み中…</div>;
+
   const openEdit = (w: Word) => {
     setEditing(w);
     setTab('add');
@@ -92,17 +98,10 @@ export default function App() {
           <span className="badge" title="Firebase 未設定のため、この端末のブラウザ内にだけ保存される">
             この端末に保存
           </span>
-        ) : anonymous ? (
-          <button className="btn small" onClick={() => setAccountOpen(true)}>
-            ユーザー名で引き継ぐ
-          </button>
         ) : (
-          <span className="account">
-            <span className="muted">{usernameOf(user) ?? user?.email}</span>
-            <button className="link" onClick={doLogout}>
-              ログアウト
-            </button>
-          </span>
+          <button className="btn small" onClick={() => setAccountOpen(true)}>
+            {anonymous ? 'アカウント' : `👤 ${usernameOf(user) ?? 'アカウント'}`}
+          </button>
         )}
       </header>
 
@@ -116,19 +115,20 @@ export default function App() {
       )}
       {anonymous && tab === 'list' && !notice && (
         <p className="anon-note">
-          単語帳は今このブラウザに結び付いている。ブラウザのデータを消したり機種変更したりしても残るように、「ユーザー名で引き継ぐ」から登録しておくと安全。
+          単語帳は今このブラウザに結び付いている。ブラウザのデータを消したり機種変更したりしても残るように、「アカウント」からユーザー名を登録しておくと安全。
         </p>
       )}
 
-      {accountOpen && (
-        <AccountDialog
+      {accountOpen && user && (
+        <AccountSheet
+          user={user}
+          profile={profile}
           words={words}
-          onClose={() => setAccountOpen(false)}
-          onDone={(text) => {
+          onClose={() => {
             setAccountOpen(false);
             setTick((t) => t + 1);
-            setNotice({ text });
           }}
+          onNotice={(text) => setNotice({ text })}
         />
       )}
 

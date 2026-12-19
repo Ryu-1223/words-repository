@@ -1,9 +1,70 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // 自分の単語帳は自分だけが読み書きできる
-    match /users/{uid}/words/{wordId} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+    function signedIn() {
+      return request.auth != null;
     }
+    function me() {
+      return request.auth.uid;
+    }
+    // ログイン中の利用者が、生徒 uid の担当講師か(生徒が招待コードで作った担当関係があるか)
+    function isTeacherOf(uid) {
+      return signedIn() && exists(/databases/$(database)/documents/users/$(uid)/teachers/$(me()));
+    }
+    // ログイン中の利用者が講師か
+    function isTeacher() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(me()))
+        && get(/databases/$(database)/documents/users/$(me())).data.role == 'teacher';
+    }
+    // 招待コードが有効で、指定した講師のものか
+    function validInvite(code, teacherUid) {
+      return exists(/databases/$(database)/documents/invites/$(code))
+        && get(/databases/$(database)/documents/invites/$(code)).data.teacherUid == teacherUid
+        && get(/databases/$(database)/documents/invites/$(code)).data.expiresAt > request.time;
+    }
+
+    // 利用者のプロフィール(役割・表示名)。本人だけが作成・更新でき、役割は後から変えられない
+    match /users/{uid} {
+      allow read: if signedIn() && (me() == uid || isTeacherOf(uid));
+      allow create: if signedIn() && me() == uid
+        && request.resource.data.role in ['student', 'teacher'];
+      allow update: if signedIn() && me() == uid
+        && request.resource.data.role == resource.data.role;
+
+      // 単語帳: 本人か担当講師だけが読み書きできる
+      match /words/{wordId} {
+        allow read, write: if signedIn() && (me() == uid || isTeacherOf(uid));
+      }
+
+      // 生徒側から見た担当講師(生徒が有効な招待コードで作る。生徒・講師のどちらからでも解除できる)
+      match /teachers/{teacherUid} {
+        allow read: if signedIn() && (me() == uid || me() == teacherUid);
+        allow create: if signedIn() && me() == uid
+          && request.resource.data.teacherUid == teacherUid
+          && validInvite(request.resource.data.code, teacherUid);
+        allow delete: if signedIn() && (me() == uid || me() == teacherUid);
+      }
+
+      // 講師側から見た担当生徒(生徒が担当関係と同時に作る)
+      match /students/{studentUid} {
+        allow read: if signedIn() && me() == uid;
+        allow create: if signedIn() && me() == studentUid
+          && existsAfter(/databases/$(database)/documents/users/$(studentUid)/teachers/$(uid));
+        allow delete: if signedIn() && (me() == uid || me() == studentUid);
+      }
+    }
+
+    // 招待コード。コードを知っている人だけが1件ずつ読める(一覧は発行した講師だけ)
+    match /invites/{code} {
+      allow get: if signedIn();
+      allow list: if signedIn() && resource.data.teacherUid == me();
+      allow create: if isTeacher()
+        && request.resource.data.teacherUid == me()
+        && request.resource.data.expiresAt is timestamp;
+      allow delete: if signedIn() && resource.data.teacherUid == me();
+    }
+
+    // aiExamples / aiUsage などはサーバー(Admin SDK)専用。利用者からは読み書きできない
   }
 }

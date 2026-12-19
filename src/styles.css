@@ -81,6 +81,23 @@ ul { list-style: none; }
 .field.pin { font-size: 22px; letter-spacing: 0.5em; width: 9em; }
 .small { font-size: 12px; }
 
+/* 講師・生徒 */
+.badge.teacher { background: var(--ink); color: #fff; border-color: var(--ink); font-family: var(--sans); font-size: 11px; vertical-align: middle; }
+.by { font-family: var(--sans); font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 8px; margin-left: 8px; vertical-align: middle; }
+.by.teacher { color: #fff; background: #3b6ea8; border-color: #3b6ea8; }
+.small-seg button { font-size: 12px; padding: 6px 2px; }
+.sheet-section { display: flex; flex-direction: column; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); }
+.link-list li { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; }
+.danger-text { color: var(--accent) !important; }
+.grow { flex: 1; }
+.field.code { font-size: 20px; letter-spacing: 0.2em; text-transform: uppercase; }
+.section-gap { margin-top: 18px; }
+.invite { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border: 1px dashed var(--ink); border-radius: 10px; background: var(--card); }
+.invite-code { font-size: 22px; font-weight: 800; letter-spacing: 0.15em; font-family: ui-monospace, Menlo, monospace; }
+.invite .link { margin-left: auto; }
+.student-head { display: flex; flex-direction: column; gap: 2px; padding: 0 18px 8px; }
+.student-head .link { align-self: flex-start; }
+
 /* ---------- 共通部品 ---------- */
 .panel { display: flex; flex-direction: column; gap: 12px; }
 .panel.empty { flex: 1; align-items: center; justify-content: center; text-align: center; gap: 16px; }

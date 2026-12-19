@@ -3,11 +3,12 @@ import { examplesFor, splitMeanings, suggest } from './dict';
 import ExampleField, { type ExampleValue } from './ExampleField';
 import { saveWord } from './store';
 import { canSpeak, speak } from './speech';
-import { wordId, type DictEntry, type ExamplePair, type Word } from './types';
+import { wordId, type DictEntry, type ExamplePair, type Role, type Word } from './types';
 
 interface Props {
   words: Word[];
-  uid: string | null;
+  uid: string | null; // 単語帳の持ち主(講師が生徒の単語帳に追加するときは生徒の uid)
+  addedBy?: Role; // 追加する人の役割
   editing: Word | null; // null なら新規登録
   onEdit: (w: Word) => void; // 登録済み単語の編集に切り替える
   onDone: () => void;
@@ -24,7 +25,7 @@ interface Draft {
   choices: ExamplePair[]; // Tatoeba の例文候補
 }
 
-export default function AddWord({ words, uid, editing, onEdit, onDone }: Props) {
+export default function AddWord({ words, uid, addedBy = 'student', editing, onEdit, onDone }: Props) {
   const [input, setInput] = useState('');
   const [suggestions, setSuggestions] = useState<DictEntry[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -111,6 +112,7 @@ export default function AddWord({ words, uid, editing, onEdit, onDone }: Props) 
   const save = async () => {
     if (!draft || draft.selected.length === 0) return;
     const word: Word = {
+      ...(editing ?? {}), // 編集時は学習記録などの項目を引き継ぐ
       id: editing?.id ?? wordId(draft.word),
       word: draft.word,
       meanings: draft.selected,
@@ -123,6 +125,7 @@ export default function AddWord({ words, uid, editing, onEdit, onDone }: Props) 
       correct: editing?.correct ?? 0,
       wrong: editing?.wrong ?? 0,
       lastStudiedAt: editing?.lastStudiedAt ?? 0,
+      addedBy: editing ? editing.addedBy : addedBy,
     };
     await saveWord(uid, word);
     setSaved(`「${word.word}」を${editing ? '更新' : '登録'}した`);

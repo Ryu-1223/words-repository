@@ -12,6 +12,32 @@ export interface Word {
   correct: number; // 学習で1回目から正解した回数
   wrong: number; // 学習で間違えた回数
   lastStudiedAt: number; // 最後に学習した日時 (0 = 未学習)
+  addedBy?: Role; // 追加した人の役割(無い既存データは生徒が追加したものとみなす)
+}
+
+// 役割: 講師(家庭教師・塾講師) / 生徒
+export type Role = 'student' | 'teacher';
+
+// users/{uid} のプロフィール。本名は持たない(ユーザー名・表示名は偽名でよい)
+export interface Profile {
+  role: Role;
+  username?: string; // ログイン用のユーザー名
+  displayName?: string; // 講師の画面に出る名前(生徒が設定)
+  createdAt?: number;
+}
+
+export interface Invite {
+  code: string;
+  expiresAt: number;
+}
+export interface TeacherLink {
+  teacherUid: string;
+  teacherName: string;
+  joinedAt: number;
+}
+export interface StudentLink {
+  studentUid: string;
+  joinedAt: number;
 }
 
 // tatoeba: Tatoeba の対訳例文 / wordnet: WordNet の英文のみの例文 / ai: AI で作成 / manual: 自分で入力

@@ -1,6 +1,8 @@
 // データ保存層。Firebase の設定があれば Firestore、無ければ localStorage を使う
 import { initializeApp } from 'firebase/app';
 import {
+  connectAuthEmulator,
+  createUserWithEmailAndPassword,
   EmailAuthProvider,
   getAuth,
   linkWithCredential,
@@ -12,16 +14,22 @@ import {
 } from 'firebase/auth';
 import {
   collection,
+  connectFirestoreEmulator,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
   initializeFirestore,
   onSnapshot,
   persistentLocalCache,
   persistentMultipleTabManager,
+  query,
   setDoc,
+  Timestamp,
+  where,
+  writeBatch,
 } from 'firebase/firestore';
-import type { Word } from './types';
+import type { Invite, Profile, Role, StudentLink, TeacherLink, Word } from './types';
 
 const env = import.meta.env;
 const config = {
@@ -43,6 +51,12 @@ const db = app
       ignoreUndefinedProperties: true, // 例文が無い単語などで undefined の項目を保存しない
     })
   : null;
+
+// 開発・テスト用: VITE_USE_EMULATOR=1 なら手元の Firebase エミュレータに接続する
+if (auth && db && env.VITE_USE_EMULATOR === '1') {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  connectFirestoreEmulator(db, '127.0.0.1', 8080);
+}
 
 // ---------- 認証 ----------
 // 初回は匿名ログインし、任意で「ユーザー名 + 4桁の数字」に登録して別の端末へ引き継げるようにする
@@ -76,13 +90,20 @@ export function normalizeUsername(raw: string): string | null {
 }
 export const isValidPin = (pin: string) => /^\d{4}$/.test(pin);
 
+const TEACHER_DOMAIN = 't.tangocho.local'; // 講師は生徒と別の名前空間にする
 const toEmail = (username: string) => `${username}@${EMAIL_DOMAIN}`;
+const toTeacherEmail = (username: string) => `${username}@${TEACHER_DOMAIN}`;
+// 講師用のアカウントでログインしているか(プロフィールを読む前に判断するため)
+export const isTeacherUser = (user: User | null) => user?.email?.endsWith('@' + TEACHER_DOMAIN) ?? false;
+export const isValidTeacherPassword = (pw: string) => pw.length >= 8 && pw.length <= 64;
 const toPassword = (pin: string) => PIN_PREFIX + pin;
 
 // ログイン中のユーザー名(匿名なら null)
 export function usernameOf(user: User | null): string | null {
   const email = user?.email;
-  return email?.endsWith('@' + EMAIL_DOMAIN) ? email.slice(0, -EMAIL_DOMAIN.length - 1) : null;
+  if (email?.endsWith('@' + EMAIL_DOMAIN)) return email.slice(0, -EMAIL_DOMAIN.length - 1);
+  if (email?.endsWith('@' + TEACHER_DOMAIN)) return email.slice(0, -TEACHER_DOMAIN.length - 1);
+  return null;
 }
 
 // 今の匿名アカウントにユーザー名とパスワードを登録する(データはそのまま引き継がれる)
@@ -91,6 +112,7 @@ export async function registerUsername(username: string, pin: string): Promise<v
   if (!user) throw new Error('not signed in');
   await linkWithCredential(user, EmailAuthProvider.credential(toEmail(username), toPassword(pin)));
   await user.reload(); // isAnonymous / email の表示を更新する
+  if (db) await setDoc(doc(db, 'users', user.uid), { username }, { merge: true });
 }
 
 // 別のアカウントにユーザー名でログインし、今の匿名アカウントの単語を統合する
@@ -123,6 +145,8 @@ export function authErrorMessage(e: unknown): string {
     'auth/wrong-password': 'ユーザー名かパスワードが違う。',
     'auth/user-not-found': 'ユーザー名かパスワードが違う。',
     'auth/invalid-email': 'ユーザー名の形が正しくない。',
+    'auth/weak-password': 'パスワードが短すぎる。8文字以上にしてほしい。',
+    'permission-denied': '権限が無い。Firebase のセキュリティルールが古い可能性がある。',
     'auth/too-many-requests': '試行回数が多すぎる。しばらく待ってからもう一度試してほしい。',
     'auth/provider-already-linked': '既にユーザー名を登録済み。',
     'auth/operation-not-allowed': 'Firebase でこのログイン方法が有効になっていない。',
@@ -138,6 +162,142 @@ export function authErrorMessage(e: unknown): string {
 export async function logout(): Promise<void> {
   if (auth) await signOut(auth);
 }
+
+// ---------- 役割(講師・生徒)とプロフィール ----------
+// users/{uid} に役割と表示名を持つ。プロフィールが無い既存の利用者は生徒として扱い、自動で作る
+
+export function watchProfile(user: User, cb: (p: Profile | null) => void): () => void {
+  if (!db) {
+    cb({ role: 'student' });
+    return () => {};
+  }
+  const ref = doc(db, 'users', user.uid);
+  // 講師は登録時に自分でプロフィールを作るので、生徒(匿名・生徒のユーザー名)のときだけ自動作成する
+  const isTeacherEmail = user.email?.endsWith('@' + TEACHER_DOMAIN) ?? false;
+  return onSnapshot(
+    ref,
+    (snap) => {
+      if (snap.exists()) {
+        cb(snap.data() as Profile);
+        return;
+      }
+      cb(null);
+      if (!isTeacherEmail) {
+        const p: Profile = { role: 'student', createdAt: Date.now() };
+        const name = usernameOf(user);
+        if (name) p.username = name;
+        void setDoc(ref, p).catch(() => {});
+      }
+    },
+    () => cb(null),
+  );
+}
+
+// 生徒の表示名(講師の画面に出る名前)を変える
+export async function setDisplayName(uid: string, displayName: string): Promise<void> {
+  if (db) await setDoc(doc(db, 'users', uid), { displayName }, { merge: true });
+}
+
+export const profileName = (p: Profile | null | undefined) => p?.displayName || p?.username || '名前未設定';
+
+// 講師として新規登録する(新しいアカウントを作る。生徒としての匿名アカウントとは別)
+export async function teacherSignUp(username: string, password: string): Promise<void> {
+  if (!auth || !db) return;
+  const { user } = await createUserWithEmailAndPassword(auth, toTeacherEmail(username), password);
+  const p: Profile = { role: 'teacher', username, createdAt: Date.now() };
+  await setDoc(doc(db, 'users', user.uid), p);
+}
+
+export async function teacherLogin(username: string, password: string): Promise<void> {
+  if (auth) await signInWithEmailAndPassword(auth, toTeacherEmail(username), password);
+}
+
+// ---------- 招待コードと担当関係 ----------
+const CODE_CHARS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'; // 読み間違えやすい 0/O, 1/I/L を除く
+const INVITE_DAYS = 7;
+
+export function normalizeCode(raw: string): string {
+  return raw.toUpperCase().replace(/[^0-9A-Z]/g, '');
+}
+
+// 講師: 招待コードを発行する(7日間有効、期限内なら何人でも使える)
+export async function createInvite(teacherUid: string, teacherName: string): Promise<string> {
+  if (!db) throw new Error('Firebase が無効');
+  const bytes = crypto.getRandomValues(new Uint8Array(6));
+  const code = [...bytes].map((b) => CODE_CHARS[b % CODE_CHARS.length]).join('');
+  await setDoc(doc(db, 'invites', code), {
+    teacherUid,
+    teacherName,
+    createdAt: Timestamp.now(),
+    expiresAt: Timestamp.fromMillis(Date.now() + INVITE_DAYS * 86400_000),
+  });
+  return code;
+}
+
+export function watchInvites(teacherUid: string, cb: (list: Invite[]) => void): () => void {
+  if (!db) return () => {};
+  return onSnapshot(query(collection(db, 'invites'), where('teacherUid', '==', teacherUid)), (snap) =>
+    cb(
+      snap.docs
+        .map((d) => ({ code: d.id, expiresAt: (d.get('expiresAt') as Timestamp).toMillis() }))
+        .sort((a, b) => b.expiresAt - a.expiresAt),
+    ),
+  );
+}
+
+export async function deleteInvite(code: string): Promise<void> {
+  if (db) await deleteDoc(doc(db, 'invites', code));
+}
+
+// 生徒: 招待コードで講師とつながる。担当関係を生徒側・講師側の両方に作る
+export async function joinTeacher(studentUid: string, rawCode: string): Promise<string> {
+  if (!db) throw new Error('Firebase が無効');
+  const code = normalizeCode(rawCode);
+  const inv = await getDoc(doc(db, 'invites', code));
+  if (!inv.exists()) throw new Error('招待コードが見つからない。入力を確かめてほしい。');
+  const teacherUid = inv.get('teacherUid') as string;
+  const teacherName = (inv.get('teacherName') as string) ?? '';
+  if ((inv.get('expiresAt') as Timestamp).toMillis() < Date.now()) throw new Error('招待コードの期限が切れている。講師に新しいコードをもらってほしい。');
+  if (teacherUid === studentUid) throw new Error('自分の招待コードは使えない。');
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'users', studentUid, 'teachers', teacherUid), { teacherUid, teacherName, code, joinedAt: Date.now() });
+  batch.set(doc(db, 'users', teacherUid, 'students', studentUid), { studentUid, joinedAt: Date.now() });
+  await batch.commit();
+  return teacherName;
+}
+
+// 担当関係を解除する(生徒・講師のどちらからでも)
+export async function unlink(studentUid: string, teacherUid: string): Promise<void> {
+  if (!db) return;
+  const batch = writeBatch(db);
+  batch.delete(doc(db, 'users', studentUid, 'teachers', teacherUid));
+  batch.delete(doc(db, 'users', teacherUid, 'students', studentUid));
+  await batch.commit();
+}
+
+export function watchMyTeachers(studentUid: string, cb: (list: TeacherLink[]) => void): () => void {
+  if (!db) return () => {};
+  return onSnapshot(collection(db, 'users', studentUid, 'teachers'), (snap) => cb(snap.docs.map((d) => d.data() as TeacherLink)));
+}
+
+export function watchStudents(teacherUid: string, cb: (list: StudentLink[]) => void): () => void {
+  if (!db) return () => {};
+  return onSnapshot(collection(db, 'users', teacherUid, 'students'), (snap) =>
+    cb(snap.docs.map((d) => d.data() as StudentLink).sort((a, b) => a.joinedAt - b.joinedAt)),
+  );
+}
+
+// 生徒のプロフィールを購読する(講師の画面で名前を出すため。生徒が名前を変えたら反映される)
+export function watchProfileOf(uid: string, cb: (p: Profile | null) => void): () => void {
+  if (!db) return () => {};
+  return onSnapshot(
+    doc(db, 'users', uid),
+    (snap) => cb(snap.exists() ? (snap.data() as Profile) : null),
+    () => cb(null),
+  );
+}
+
+export type { Role };
 
 // ---------- AI 例文 ----------
 // サーバー(/api/example)に単語と意味を送り、AI で作った例文と和訳を受け取る
