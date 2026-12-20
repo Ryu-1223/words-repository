@@ -30,7 +30,9 @@ export default function Study({ words, uid, goal, onAdd }: Props) {
   const [queue, setQueue] = useState<Word[] | null>(null); // null = 開始前
   const [total, setTotal] = useState(0);
   const [missed, setMissed] = useState<Set<string>>(new Set()); // 1回でも間違えた単語
-  const [ups, setUps] = useState<{ word: string; from: number; to: number }[]>([]); // このセッションのレベル変化
+  const [ups, setUps] = useState<{ id: string; word: string; from: number; to: number; missed: boolean }[]>([]); // このセッションの結果とレベル変化
+  const [practice, setPractice] = useState(false); // 「間違えた単語だけもう一周」の練習(理解度・目標には数えない)
+  const [openId, setOpenId] = useState<string | null>(null); // 結果から開いた単語の詳細
   const [flipped, setFlipped] = useState(false);
   const folders = useFolders(uid);
   const [scope, setScope] = useState<FolderFilter>('all'); // 出題範囲(フォルダ)
@@ -50,6 +52,22 @@ export default function Study({ words, uid, goal, onAdd }: Props) {
     setTotal(deck.length);
     setMissed(new Set());
     setUps([]);
+    setPractice(false);
+    setFlipped(false);
+  };
+
+  // 間違えた単語だけもう一周: 同じ日に理解度を二重に動かさないよう、練習として扱う
+  const retryMissed = () => {
+    const deck = words.filter((w) => missed.has(w.id));
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+    setQueue(deck);
+    setTotal(deck.length);
+    setMissed(new Set());
+    setUps([]);
+    setPractice(true);
     setFlipped(false);
   };
 
@@ -58,13 +76,17 @@ export default function Study({ words, uid, goal, onAdd }: Props) {
     if (!queue || !current || leaving) return;
     setLeaving(dir);
     setTimeout(() => {
-      if (dir === 'right') {
+      if (dir === 'right' && practice) {
+        // 練習: 記録は変えずに山から除くだけ
+        setUps([...ups, { id: current.id, word: current.word, from: levelNow(current), to: levelNow(current), missed: missed.has(current.id) }]);
+        setQueue(queue.slice(1));
+      } else if (dir === 'right') {
         // 1回目で正解なら correct、途中で間違えていたら wrong を加算し、理解度レベルと次の復習日を更新する
         // 表のまま右スワイプ(意味を見ずに即答)は、裏を見てからの正解より大きく上げる
         const wasMissed = missed.has(current.id);
         const now = Date.now();
         const next = nextState(current, wasMissed ? 'missed' : flipped ? 'back' : 'front', now);
-        setUps([...ups, { word: current.word, from: levelNow(current), to: next.level }]);
+        setUps([...ups, { id: current.id, word: current.word, from: levelNow(current), to: next.level, missed: wasMissed }]);
         void saveWord(uid, {
           ...current,
           correct: current.correct + (wasMissed ? 0 : 1),
@@ -183,24 +205,38 @@ export default function Study({ words, uid, goal, onAdd }: Props) {
   if (!current) {
     return (
       <section className="panel empty">
-        <p className="empty-lead">{total} 枚すべて完了</p>
-        <GoalCard goal={goal} compact />
+        <p className="empty-lead">
+          {practice ? `練習 ${total} 枚 完了` : `${total} 枚すべて完了`}
+        </p>
+        {practice ? <p className="muted small">練習なので理解度と毎日の目標は変わらない</p> : <GoalCard goal={goal} compact />}
         <p className="muted">
           1回目で正解: {total - missed.size} 枚 / やり直した: {missed.size} 枚
         </p>
+        {/* 結果: タップで単語の詳細を開ける */}
         <ul className="level-changes">
           {ups.map((u) => (
-            <li key={u.word}>
-              <span>{u.word}</span>
-              <span className={u.to > u.from ? 'up' : u.to < u.from ? 'down' : ''}>
-                Lv {u.from} → {u.to}（{stageOf(u.to).label}）
-              </span>
+            <li key={u.id}>
+              <button className="result-row" onClick={() => setOpenId(u.id)}>
+                <span>
+                  {u.word}
+                  {u.missed && <small className="retry-mark">やり直し</small>}
+                </span>
+                <span className={u.to > u.from ? 'up' : u.to < u.from ? 'down' : ''}>
+                  {practice ? stageOf(u.to).label : `Lv ${u.from} → ${u.to}（${stageOf(u.to).label}）`}
+                </span>
+              </button>
             </li>
           ))}
         </ul>
+        {missed.size > 0 && (
+          <button className="btn wide-ish" onClick={retryMissed}>
+            間違えた {missed.size} 語だけもう一周
+          </button>
+        )}
         <button className="btn primary" onClick={start} disabled={pool.length === 0}>
           次の{Math.min(DECK_SIZE, pool.length)}枚へ
         </button>
+        {openId && <ResultSheet word={words.find((w) => w.id === openId) ?? null} onClose={() => setOpenId(null)} />}
       </section>
     );
   }
@@ -214,7 +250,9 @@ export default function Study({ words, uid, goal, onAdd }: Props) {
         <div className="progress-bar">
           <div style={{ width: `${((total - queue.length) / total) * 100}%` }} />
         </div>
-        <span>残り {queue.length} 枚</span>
+        <span>
+          {practice && <small className="practice-tag">練習</small>}残り {queue.length} 枚
+        </span>
       </div>
 
       <div className="card-area">
@@ -290,5 +328,44 @@ export default function Study({ words, uid, goal, onAdd }: Props) {
         )}
       </div>
     </section>
+  );
+}
+
+// 結果から開く単語の詳細(読むだけ。編集は単語帳から)
+function ResultSheet({ word, onClose }: { word: Word | null; onClose: () => void }) {
+  if (!word) return null;
+  return (
+    <div className="sheet-back" onClick={onClose}>
+      <div className="sheet result-sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="headword-row">
+          <h2 className="headword">{word.word}</h2>
+          {canSpeak && (
+            <button className="icon-btn" aria-label="発音を聞く" onClick={() => speak(word.word)}>
+              🔊
+            </button>
+          )}
+        </div>
+        <p className="pron">
+          {word.ipa && <span>/{word.ipa}/</span>}
+          {word.kana && <span>{word.kana}</span>}
+        </p>
+        <ul className="meanings">
+          {word.meanings.map((m) => (
+            <li key={m}>{m}</li>
+          ))}
+        </ul>
+        {word.example && <p className="example">{word.example}</p>}
+        {word.exampleJa && <p className="example-ja">{word.exampleJa}</p>}
+        <div className="level-detail">
+          <span>理解度 Lv {effectiveLevel(word)} / 7</span>
+          <LevelMeter level={effectiveLevel(word)} />
+        </div>
+        <div className="row end">
+          <button className="btn primary" onClick={onClose}>
+            閉じる
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }

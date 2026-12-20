@@ -333,3 +333,8 @@ ul { list-style: none; }
 .select-bar-top { display: flex; justify-content: space-between; align-items: center; font-size: 14px; margin-bottom: 4px; }
 .select-bar .row { align-items: center; gap: 6px; }
 .select-bar .field { margin: 0; }
+.level-changes .result-row { all: unset; display: flex; justify-content: space-between; width: 100%; cursor: pointer; }
+.retry-mark { font-size: 10px; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 0 5px; margin-left: 6px; font-family: var(--sans); }
+.practice-tag { font-size: 11px; background: var(--ink); color: #fff; border-radius: 999px; padding: 1px 7px; margin-right: 6px; }
+.btn.wide-ish { margin-bottom: 8px; }
+.result-sheet { text-align: left; }
