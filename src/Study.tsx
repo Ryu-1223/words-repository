@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { saveWord } from './store';
 import LevelMeter from './LevelMeter';
+import { inFolder, useFolders, type FolderFilter } from './Folders';
 import { findSimilar } from './similar';
 import { canSpeak, speak } from './speech';
 import { effectiveLevel, isDue, nextState, pickDeck, stageOf } from './srs';
@@ -23,6 +24,9 @@ export default function Study({ words, uid, onAdd }: Props) {
   const [missed, setMissed] = useState<Set<string>>(new Set()); // 1回でも間違えた単語
   const [ups, setUps] = useState<{ word: string; from: number; to: number }[]>([]); // このセッションのレベル変化
   const [flipped, setFlipped] = useState(false);
+  const folders = useFolders(uid);
+  const [scope, setScope] = useState<FolderFilter>('all'); // 出題範囲(フォルダ)
+  const pool = words.filter((w) => inFolder(w, scope, folders));
   const [dx, setDx] = useState(0); // ドラッグ中の横移動量
   const [leaving, setLeaving] = useState<'left' | 'right' | null>(null); // 飛んでいくアニメーション中
   const drag = useRef<{ x: number; y: number; dx: number; moved: boolean } | null>(null);
@@ -31,7 +35,7 @@ export default function Study({ words, uid, onAdd }: Props) {
   const similar = useMemo(() => (current ? findSimilar(current, words, 3) : []), [current, words]);
 
   const start = () => {
-    const deck = pickDeck(words, DECK_SIZE);
+    const deck = pickDeck(pool, DECK_SIZE);
     setQueue(deck);
     setTotal(deck.length);
     setMissed(new Set());
@@ -119,19 +123,33 @@ export default function Study({ words, uid, onAdd }: Props) {
       </section>
     );
   }
-  const dueCount = words.filter((w) => isDue(w)).length;
+  const dueCount = pool.filter((w) => isDue(w)).length;
   if (!queue) {
     return (
       <section className="panel empty">
         <h2 className="title">カード学習</h2>
+        {folders.length > 0 && (
+          <label className="scope">
+            出題範囲
+            <select className="field" value={scope} onChange={(e) => setScope(e.target.value)}>
+              <option value="all">すべての単語（{words.length}）</option>
+              {folders.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.name}（{words.filter((w) => inFolder(w, f.id, folders)).length}）
+                </option>
+              ))}
+              <option value="none">未分類（{words.filter((w) => inFolder(w, 'none', folders)).length}）</option>
+            </select>
+          </label>
+        )}
         <p className="due-count">
           今日復習する単語: <b>{dueCount}</b> 語
         </p>
         <p className="muted">
-          {Math.min(DECK_SIZE, words.length)} 枚で一区切り。表の英語を見て意味を考え、タップで裏返して答え合わせをする。
-          合っていたら右、間違っていたら左へスワイプ。自信がある単語は裏返さずにそのままスワイプしてもよい。全部のカードが無くなるまで繰り返す。
+          {Math.min(DECK_SIZE, pool.length)} 枚で一区切り。表の英語を見て意味を考え、タップで裏返して答え合わせをする。
+          合っていたら右、間違っていたら左へスワイプ。自信がある単語は裏返さずにそのままスワイプしてもよい（理解度が大きく上がる）。全部のカードが無くなるまで繰り返す。
         </p>
-        <button className="btn primary" onClick={start}>
+        <button className="btn primary" onClick={start} disabled={pool.length === 0}>
           学習を始める
         </button>
       </section>
@@ -156,7 +174,7 @@ export default function Study({ words, uid, onAdd }: Props) {
           ))}
         </ul>
         <button className="btn primary" onClick={start}>
-          次の{Math.min(DECK_SIZE, words.length)}枚へ
+          次の{Math.min(DECK_SIZE, pool.length)}枚へ
         </button>
       </section>
     );

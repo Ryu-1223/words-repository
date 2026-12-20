@@ -37,6 +37,11 @@ service cloud.firestore {
         allow read, write: if signedIn() && (me() == uid || isTeacherOf(uid));
       }
 
+      // フォルダ: 単語帳と同じく本人か担当講師だけが読み書きできる
+      match /folders/{folderId} {
+        allow read, write: if signedIn() && (me() == uid || isTeacherOf(uid));
+      }
+
       // 生徒側から見た担当講師(生徒が有効な招待コードで作る。生徒・講師のどちらからでも解除できる)
       match /teachers/{teacherUid} {
         allow read: if signedIn() && (me() == uid || me() == teacherUid);

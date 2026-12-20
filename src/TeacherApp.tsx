@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { StageSummary } from './LevelMeter';
 import type { User } from 'firebase/auth';
 import AddWord from './AddWord';
+import ImportLegacy from './ImportLegacy';
 import WordList from './WordList';
 import {
   createInvite,
@@ -143,6 +144,7 @@ function StudentView({ teacherUid, studentUid, onBack }: { teacherUid: string; s
   const [words, setWords] = useState<Word[]>([]);
   const [tab, setTab] = useState<'list' | 'add'>('list');
   const [editing, setEditing] = useState<Word | null>(null);
+  const [importing, setImporting] = useState(false); // 旧単語帳の取り込みシート
   useEffect(() => {
     const a = watchProfileOf(studentUid, setProfile);
     const b = watchWords(studentUid, setWords);
@@ -176,7 +178,11 @@ function StudentView({ teacherUid, studentUid, onBack }: { teacherUid: string; s
         >
           担当を外す
         </button>
+        <button className="link small" onClick={() => setImporting(true)}>
+          旧単語帳から取り込む
+        </button>
       </div>
+      {importing && <ImportLegacy studentUid={studentUid} studentName={name} words={words} onClose={() => setImporting(false)} />}
       <main className="content">
         {tab === 'list' ? (
           <WordList words={words} uid={studentUid} viewer="teacher" onEdit={openEdit} onAdd={() => setTab('add')} />

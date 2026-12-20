@@ -29,7 +29,7 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import type { Invite, Profile, Role, StudentLink, TeacherLink, Word } from './types';
+import type { Folder, Invite, Profile, Role, StudentLink, TeacherLink, Word } from './types';
 
 const env = import.meta.env;
 const config = {
@@ -366,4 +366,81 @@ export async function deleteWord(uid: string | null, id: string): Promise<void> 
     return;
   }
   writeLocal(readLocal().filter((w) => w.id !== id));
+}
+
+// ---------- フォルダ ----------
+const LOCAL_FOLDERS_KEY = 'tangocho-folders';
+const folderListeners = new Set<(f: Folder[]) => void>();
+const readLocalFolders = (): Folder[] => {
+  try {
+    return JSON.parse(localStorage.getItem(LOCAL_FOLDERS_KEY) ?? '[]') as Folder[];
+  } catch {
+    return [];
+  }
+};
+const writeLocalFolders = (list: Folder[]) => {
+  localStorage.setItem(LOCAL_FOLDERS_KEY, JSON.stringify(list));
+  folderListeners.forEach((cb) => cb(list));
+};
+const byCreated = (list: Folder[]) => [...list].sort((a, b) => a.createdAt - b.createdAt);
+
+// フォルダ一覧の変更を購読する(作成順)
+export function watchFolders(uid: string | null, cb: (folders: Folder[]) => void): () => void {
+  if (db && uid) {
+    return onSnapshot(collection(db, 'users', uid, 'folders'), (snap) => cb(byCreated(snap.docs.map((d) => d.data() as Folder))));
+  }
+  const wrapped = (f: Folder[]) => cb(byCreated(f));
+  folderListeners.add(wrapped);
+  wrapped(readLocalFolders());
+  return () => folderListeners.delete(wrapped);
+}
+
+// フォルダ名の検査: 前後の空白を除き、空・同名は不可。問題があれば理由を返す
+export function folderNameError(name: string, folders: Folder[], selfId?: string): string {
+  const n = name.trim();
+  if (!n) return 'フォルダ名を入力する';
+  if (n.length > 30) return 'フォルダ名は30文字以内';
+  if (n === '未分類' || folders.some((f) => f.name === n && f.id !== selfId)) return '同じ名前のフォルダがある';
+  return '';
+}
+
+// 作成・名前変更(ID が同じなら上書き)
+export async function saveFolder(uid: string | null, folder: Folder): Promise<void> {
+  const f = { ...folder, name: folder.name.trim() };
+  if (db && uid) {
+    void setDoc(doc(db, 'users', uid, 'folders', f.id), f);
+    return;
+  }
+  writeLocalFolders([...readLocalFolders().filter((x) => x.id !== f.id), f]);
+}
+
+export const newFolderId = () => 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+// フォルダを削除する。中の単語は消さずに未分類へ移す
+export async function deleteFolder(uid: string | null, id: string, words: Word[]): Promise<void> {
+  const inside = words.filter((w) => w.folderId === id);
+  if (db && uid) {
+    const batch = writeBatch(db);
+    batch.delete(doc(db, 'users', uid, 'folders', id));
+    for (const w of inside) batch.update(doc(db, 'users', uid, 'words', w.id), { folderId: null });
+    void batch.commit();
+    return;
+  }
+  writeLocalFolders(readLocalFolders().filter((x) => x.id !== id));
+  writeLocal(readLocal().map((w) => (w.folderId === id ? { ...w, folderId: null } : w)));
+}
+
+// 単語とフォルダをまとめて書き込む(旧単語帳の取り込み用)。1回の書き込みは400件ずつに分ける
+export async function bulkImport(uid: string, folders: Folder[], words: Word[], onProgress?: (done: number) => void): Promise<void> {
+  if (!db) throw new Error('Firebase が設定されていない');
+  const ops: [string, string, object][] = [
+    ...folders.map((f) => ['folders', f.id, f] as [string, string, object]),
+    ...words.map((w) => ['words', w.id, w] as [string, string, object]),
+  ];
+  for (let i = 0; i < ops.length; i += 400) {
+    const batch = writeBatch(db);
+    for (const [col, id, data] of ops.slice(i, i + 400)) batch.set(doc(db, 'users', uid, col, id), data);
+    await batch.commit(); // 取り込みはサーバーに届いたことを確かめながら進める
+    onProgress?.(Math.min(i + 400, ops.length));
+  }
 }

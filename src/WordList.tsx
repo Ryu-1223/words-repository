@@ -5,6 +5,7 @@ import { canSpeak, speak } from './speech';
 import { effectiveLevel, isDue, stored } from './srs';
 import LevelMeter, { StageSummary } from './LevelMeter';
 import Credits from './Credits';
+import { FolderChips, FolderManager, inFolder, useFolders, type FolderFilter } from './Folders';
 import type { Role, Word } from './types';
 
 interface Props {
@@ -21,6 +22,9 @@ export default function WordList({ words, uid, viewer = 'student', onEdit, onAdd
   const [sort, setSort] = useState<'new' | 'level'>('new'); // 並び順: 新しい順 / 理解度が低い順
   const [openId, setOpenId] = useState<string | null>(null);
   const [showCredits, setShowCredits] = useState(false); // クレジット画面
+  const folders = useFolders(uid);
+  const [folder, setFolder] = useState<FolderFilter>('all'); // フォルダで絞り込み
+  const [manage, setManage] = useState(false); // フォルダ管理シート
   const [aiBusy, setAiBusy] = useState(false);
   const [aiError, setAiError] = useState('');
 
@@ -30,14 +34,17 @@ export default function WordList({ words, uid, viewer = 'student', onEdit, onAdd
     return words
       .filter((w) => !q || w.word.toLowerCase().includes(q) || w.meanings.some((m) => m.includes(q)))
       .filter((w) => byFilter === 'all' || (w.addedBy ?? 'student') === byFilter)
+      .filter((w) => inFolder(w, folder, folders))
       .sort((a, b) =>
         sort === 'level' ? effectiveLevel(a) - effectiveLevel(b) || b.createdAt - a.createdAt : b.createdAt - a.createdAt,
       );
-  }, [words, query, byFilter, sort]);
+  }, [words, query, byFilter, sort, folder, folders]);
   const teacherCount = words.filter((w) => w.addedBy === 'teacher').length;
   // 追加者の表示: 講師の画面では両方、生徒の画面では講師が追加したものだけ印を付ける
   const addedLabel = (w: Word) =>
     w.addedBy === 'teacher' ? '先生が追加' : viewer === 'teacher' ? '生徒が追加' : '';
+
+  const folderName = (w: Word) => folders.find((f) => f.id === w.folderId)?.name ?? '';
 
   const open = words.find((w) => w.id === openId) ?? null;
   const similar = useMemo(() => (open ? findSimilar(open, words) : []), [open, words]);
@@ -66,7 +73,13 @@ export default function WordList({ words, uid, viewer = 'student', onEdit, onAdd
         <h2 className="title">単語帳</h2>
         <span className="muted">{words.length} 語</span>
       </div>
-      <StageSummary words={words} />
+      <FolderChips words={words} folders={folders} value={folder} onChange={setFolder} />
+      <div className="list-tools">
+        <button className="link small" onClick={() => setManage(true)}>
+          フォルダを管理
+        </button>
+      </div>
+      <StageSummary words={words.filter((w) => inFolder(w, folder, folders))} />
       <input className="field" placeholder="単語・意味で検索" value={query} onChange={(e) => setQuery(e.target.value)} />
       <div className="seg small-seg">
         <button className={sort === 'new' ? 'on' : ''} onClick={() => setSort('new')}>
@@ -97,6 +110,7 @@ export default function WordList({ words, uid, viewer = 'student', onEdit, onAdd
               <span className="w-word">
                 {w.word}
                 {addedLabel(w) && <span className={w.addedBy === 'teacher' ? 'by teacher' : 'by'}>{addedLabel(w)}</span>}
+                {folder === 'all' && folderName(w) && <span className="folder-badge">{folderName(w)}</span>}
               </span>
               <span className="w-mean">{w.meanings.join('、')}</span>
               <LevelMeter level={effectiveLevel(w)} compact />
@@ -177,6 +191,7 @@ export default function WordList({ words, uid, viewer = 'student', onEdit, onAdd
                 </div>
               </>
             )}
+            {folderName(open) && <p className="muted small">フォルダ: {folderName(open)}</p>}
             <div className="level-detail">
               <span>理解度 Lv {effectiveLevel(open)} / 7</span>
               <LevelMeter level={effectiveLevel(open)} />
@@ -221,6 +236,7 @@ export default function WordList({ words, uid, viewer = 'student', onEdit, onAdd
         </button>
       </p>
       {showCredits && <Credits onClose={() => setShowCredits(false)} />}
+      {manage && <FolderManager uid={uid} folders={folders} words={words} onClose={() => setManage(false)} />}
     </section>
   );
 }

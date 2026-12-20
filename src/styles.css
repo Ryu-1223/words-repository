@@ -282,3 +282,15 @@ ul { list-style: none; }
 .credits .small { font-size: 13px; }
 .license-text { white-space: pre-wrap; font-size: 11px; line-height: 1.5; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px; overflow-x: auto; }
 .credit.footer .link { font-size: 12px; margin-top: 4px; text-decoration: underline; }
+
+/* ---------- フォルダ ---------- */
+.folder-chips { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px; margin-bottom: 4px; }
+.folder-chips .chip { white-space: nowrap; flex: none; }
+.folder-chips small { color: var(--muted); margin-left: 2px; }
+.folder-manage { list-style: none; margin: 10px 0; }
+.folder-manage li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.folder-badge { font-size: 11px; border: 1px solid var(--line); border-radius: 999px; padding: 0 7px; margin-left: 6px; color: var(--muted); font-family: var(--sans); vertical-align: middle; }
+.list-tools { display: flex; justify-content: flex-end; margin-top: -4px; }
+.scope { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); width: 100%; max-width: 360px; margin: 6px 0; text-align: left; }
+.import-summary { list-style: none; margin: 10px 0; font-size: 14px; }
+.import-summary li { padding: 4px 0; border-bottom: 1px solid var(--line); }

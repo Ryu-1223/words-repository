@@ -14,7 +14,15 @@ export interface Word {
   lastStudiedAt: number; // 最後に学習した日時 (0 = 未学習)
   level?: number; // 理解度レベル 0〜7(最後に学習した時点。無い既存データは srs.ts で推定する)
   dueAt?: number; // 次に復習すべき日時 (ms, 0 = すぐ)
+  folderId?: string | null; // 所属フォルダの ID (無い・null = 未分類)
   addedBy?: Role; // 追加した人の役割(無い既存データは生徒が追加したものとみなす)
+}
+
+// 単語帳のフォルダ(users/{uid}/folders/{id})
+export interface Folder {
+  id: string;
+  name: string;
+  createdAt: number;
 }
 
 // 役割: 講師(家庭教師・塾講師) / 生徒

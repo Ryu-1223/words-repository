@@ -67,3 +67,11 @@ export function splitMeanings(raw: string): string[] {
   }
   return out;
 }
+
+// 辞書で単語を完全一致で引く(大文字小文字は区別しない)。無ければ null
+export async function lookup(word: string): Promise<DictEntry | null> {
+  const q = word.trim().toLowerCase();
+  if (!/^[a-z]/.test(q)) return null;
+  const entries = await load(q[0]);
+  return entries.find((e) => e[0].toLowerCase() === q) ?? null;
+}

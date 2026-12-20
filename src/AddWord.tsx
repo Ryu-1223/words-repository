@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { examplesFor, splitMeanings, suggest } from './dict';
 import ExampleField, { type ExampleValue } from './ExampleField';
+import { FolderSelect, useFolders } from './Folders';
 import { saveWord } from './store';
 import { canSpeak, speak } from './speech';
 import { wordId, type DictEntry, type ExamplePair, type Role, type Word } from './types';
@@ -31,6 +32,9 @@ export default function AddWord({ words, uid, addedBy = 'student', editing, onEd
   const [draft, setDraft] = useState<Draft | null>(null);
   const [custom, setCustom] = useState('');
   const [saved, setSaved] = useState('');
+  const folders = useFolders(uid);
+  // 登録先フォルダ(編集時は元のフォルダ。新規は直前に選んだフォルダを引き継ぐ)
+  const [folderId, setFolderId] = useState<string | null>(editing?.folderId ?? null);
 
   // 登録済み単語の索引
   const registered = useMemo(() => new Map(words.map((w) => [w.id, w])), [words]);
@@ -126,6 +130,7 @@ export default function AddWord({ words, uid, addedBy = 'student', editing, onEd
       wrong: editing?.wrong ?? 0,
       lastStudiedAt: editing?.lastStudiedAt ?? 0,
       addedBy: editing ? editing.addedBy : addedBy,
+      folderId: folderId && folders.some((f) => f.id === folderId) ? folderId : null,
     };
     await saveWord(uid, word);
     setSaved(`「${word.word}」を${editing ? '更新' : '登録'}した`);
@@ -189,6 +194,9 @@ export default function AddWord({ words, uid, addedBy = 'student', editing, onEd
           value={draft.example}
           onChange={(example) => setDraft((d) => (d ? { ...d, example } : d))}
         />
+
+        <h3 className="label">フォルダ</h3>
+        <FolderSelect folders={folders} value={folderId} onChange={setFolderId} />
 
         <button className="btn primary wide" onClick={save} disabled={draft.selected.length === 0}>
           {editing ? '更新する' : '単語帳に登録する'}
