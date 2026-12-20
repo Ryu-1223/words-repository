@@ -15,7 +15,7 @@ export default function PushSection({ uid }: { uid: string }) {
     setBusy(true);
     setError('');
     try {
-      setState(state === 'on' ? await disablePush(uid) : await enablePush(uid));
+      setState(state === 'on' ? await disablePush() : await enablePush(uid));
     } catch (e) {
       setError('設定できなかった: ' + (e as Error).message);
     } finally {

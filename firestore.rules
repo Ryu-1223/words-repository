@@ -11,9 +11,14 @@ service cloud.firestore {
     function isTeacherOf(uid) {
       return signedIn() && exists(/databases/$(database)/documents/users/$(uid)/teachers/$(me()));
     }
-    // ログイン中の利用者が講師か
+    // 講師用のアカウント(ユーザー名@t.tangocho.local)でログインしているか
+    function teacherAccount() {
+      return signedIn() && request.auth.token.email is string
+        && request.auth.token.email.matches('^[a-z0-9_]{3,20}@t[.]tangocho[.]local$');
+    }
+    // ログイン中の利用者が講師か(講師用のアカウントで、プロフィールの役割も講師)
     function isTeacher() {
-      return signedIn()
+      return teacherAccount()
         && exists(/databases/$(database)/documents/users/$(me()))
         && get(/databases/$(database)/documents/users/$(me())).data.role == 'teacher';
     }
@@ -24,11 +29,13 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/invites/$(code)).data.expiresAt > request.time;
     }
 
-    // 利用者のプロフィール(役割・表示名)。本人だけが作成・更新でき、役割は後から変えられない
+    // 利用者のプロフィール(役割・表示名)。本人だけが作成・更新でき、役割は後から変えられない。
+    // 講師のプロフィールは講師用のアカウントだけが作れる
     match /users/{uid} {
       allow read: if signedIn() && (me() == uid || isTeacherOf(uid));
       allow create: if signedIn() && me() == uid
-        && request.resource.data.role in ['student', 'teacher'];
+        && (request.resource.data.role == 'student'
+          || (request.resource.data.role == 'teacher' && teacherAccount()));
       allow update: if signedIn() && me() == uid
         && request.resource.data.role == resource.data.role;
 
@@ -75,6 +82,6 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.teacherUid == me();
     }
 
-    // aiExamples / aiUsage などはサーバー(Admin SDK)専用。利用者からは読み書きできない
+    // aiExamples / aiUsage / pinResets などはサーバー(Admin SDK)専用。利用者からは読み書きできない
   }
 }

@@ -338,3 +338,9 @@ ul { list-style: none; }
 .practice-tag { font-size: 11px; background: var(--ink); color: #fff; border-radius: 999px; padding: 1px 7px; margin-right: 6px; }
 .btn.wide-ish { margin-bottom: 8px; }
 .result-sheet { text-align: left; }
+
+/* PIN の再設定 */
+.pin-result { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; align-items: baseline; margin: 12px 0; }
+.pin-result dt { color: var(--muted, #888); font-size: 0.9em; }
+.pin-result dd { margin: 0; font-weight: 600; }
+.pin-result .pin-digits { font-size: 2em; letter-spacing: 0.3em; font-variant-numeric: tabular-nums; }

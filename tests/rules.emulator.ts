@@ -52,6 +52,12 @@ test('講師・生徒・無関係の人の権限', async () => {
   await denied(setDoc(doc(B.db, 'users', A.uid), { role: 'student' }));
   await denied(setDoc(doc(A.db, 'users', A.uid), { role: 'teacher' }, { merge: true }));
   await denied(setDoc(doc(A.db, 'users', A.uid + 'x'), { role: 'admin' }));
+  // 講師のプロフィールは講師用のアカウントだけが作れる(匿名・生徒のユーザー名では作れない)
+  const C = await client('anon');
+  await denied(setDoc(doc(C.db, 'users', C.uid), { role: 'teacher' }));
+  const S = await client({ email: `s${stamp}@tangocho.local` });
+  await denied(setDoc(doc(S.db, 'users', S.uid), { role: 'teacher' }));
+  await ok(setDoc(doc(S.db, 'users', S.uid), { role: 'student' }));
 
   // 生徒は自分の単語帳を読み書きできる。他人・まだ担当でない講師はできない
   await ok(setDoc(doc(A.db, 'users', A.uid, 'words', 'apple'), word('apple', 'student')));

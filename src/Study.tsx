@@ -21,7 +21,7 @@ const SWIPE_THRESHOLD = 90; // これ以上横に動かして離すとスワイ�
 // 忘却を反映した現在のレベル
 const levelNow = (w: Word) => effectiveLevel(w);
 
-// 出題の種類: おまかせ(復習期限・理解度の低さを優先) / 今日の復習だけ / 苦手だけ / 新しい単語だけ
+// 出題の種類: おまかせ(期限の来た復習を最大7枚 + 新しい単語を最低3枚。srs.ts の pickDeck) / 今日の復習だけ / 苦手だけ / 新しい単語だけ
 type Kind = 'auto' | 'review' | 'weak' | 'new';
 const KIND_LABEL: Record<Kind, string> = { auto: 'おまかせ', review: '今日の復習だけ', weak: '苦手だけ', new: '新しい単語だけ' };
 const KIND_FILTER: Record<Kind, (w: Word) => boolean> = { auto: () => true, review: (w) => isReview(w), weak: (w) => isWeak(w), new: isNew };

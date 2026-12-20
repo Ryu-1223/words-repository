@@ -11,6 +11,7 @@ import {
   createInvite,
   deleteInvite,
   logout,
+  resetStudentPin,
   profileName,
   unlink,
   watchInvites,
@@ -152,6 +153,7 @@ function StudentView({ teacherUid, studentUid, onBack }: { teacherUid: string; s
   const [tab, setTab] = useState<'list' | 'add'>('list');
   const [editing, setEditing] = useState<Word | null>(null);
   const [importing, setImporting] = useState(false); // 旧単語帳の取り込みシート
+  const [resetting, setResetting] = useState(false); // PIN の再設定シート
   useEffect(() => {
     const a = watchProfileOf(studentUid, setProfile);
     const b = watchWords(studentUid, setWords);
@@ -188,7 +190,13 @@ function StudentView({ teacherUid, studentUid, onBack }: { teacherUid: string; s
         <button className="link small" onClick={() => setImporting(true)}>
           旧単語帳から取り込む
         </button>
+        {profile?.username && (
+          <button className="link small" onClick={() => setResetting(true)}>
+            PIN を作り直す
+          </button>
+        )}
       </div>
+      {resetting && <ResetPin studentUid={studentUid} studentName={name} onClose={() => setResetting(false)} />}
       {importing && <ImportLegacy studentUid={studentUid} studentName={name} words={words} onClose={() => setImporting(false)} />}
       <main className="content">
         {tab === 'list' && <StudentStats words={words} goal={profile?.goal} />}
@@ -227,5 +235,68 @@ function StudentView({ teacherUid, studentUid, onBack }: { teacherUid: string; s
         </button>
       </nav>
     </>
+  );
+}
+
+// 生徒の PIN を作り直すシート。新しい PIN はこの画面に一度だけ表示し、どこにも保存しない
+function ResetPin({ studentUid, studentName, onClose }: { studentUid: string; studentName: string; onClose: () => void }) {
+  const [state, setState] = useState<'confirm' | 'busy' | { username: string; pin: string } | { error: string }>('confirm');
+  const run = async () => {
+    setState('busy');
+    try {
+      setState(await resetStudentPin(studentUid));
+    } catch (e) {
+      setState({ error: e instanceof Error ? e.message : String(e) });
+    }
+  };
+  const done = typeof state === 'object' && 'pin' in state;
+  return (
+    <div className="sheet-back" onClick={done ? undefined : onClose}>
+      <div className="sheet reset-pin" onClick={(e) => e.stopPropagation()}>
+        <h2 className="title">{studentName} さんの PIN を作り直す</h2>
+        {(state === 'confirm' || state === 'busy') && (
+          <>
+            <p>
+              新しい 4 桁の PIN を自動で作る。今までの PIN は使えなくなり、{studentName}
+              さんがログイン中の端末もログアウトされることがある（単語と学習記録は消えない）。
+            </p>
+            <div className="row end">
+              <button className="btn" onClick={onClose} disabled={state === 'busy'}>
+                やめる
+              </button>
+              <button className="btn primary" onClick={() => void run()} disabled={state === 'busy'}>
+                {state === 'busy' ? '作り直し中…' : '作り直す'}
+              </button>
+            </div>
+          </>
+        )}
+        {typeof state === 'object' && 'error' in state && (
+          <>
+            <p className="warn-text">{state.error}</p>
+            <div className="row end">
+              <button className="btn" onClick={onClose}>
+                閉じる
+              </button>
+            </div>
+          </>
+        )}
+        {done && (
+          <>
+            <p className="muted small">この画面を閉じると再表示できない。{studentName} さんに直接伝えてほしい（チャットやメールに残さない）。</p>
+            <dl className="pin-result">
+              <dt>ユーザー名</dt>
+              <dd>{state.username}</dd>
+              <dt>新しい PIN</dt>
+              <dd className="pin-digits">{state.pin}</dd>
+            </dl>
+            <div className="row end">
+              <button className="btn primary" onClick={onClose}>
+                伝えたので閉じる
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
   );
 }

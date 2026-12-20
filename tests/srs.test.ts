@@ -40,12 +40,30 @@ test('既存データのレベル推定', () => {
 
 test('出題は期限切れ・低レベルを優先', () => {
   const words = [
-    w({ word: 'notdue', level: 1, dueAt: NOW + DAY }),
-    w({ word: 'due5', level: 5, dueAt: NOW - DAY }),
+    w({ word: 'notdue', level: 1, dueAt: NOW + DAY, lastStudiedAt: NOW - DAY }),
+    w({ word: 'due5', level: 5, dueAt: NOW - DAY, lastStudiedAt: NOW - 9 * DAY }),
     w({ word: 'new' }),
-    w({ word: 'due2', level: 2, dueAt: NOW - DAY }),
+    w({ word: 'due2', level: 2, dueAt: NOW - DAY, lastStudiedAt: NOW - 3 * DAY }),
   ];
   const deck = pickDeck(words, 3, NOW, () => 0.999).map((x) => x.word).sort();
   assert.deepEqual(deck, ['due2', 'due5', 'new']);
   assert.deepEqual(stageCounts(words, NOW), { new: 1, learning: 2, growing: 0, almost: 1, mastered: 0 });
+});
+
+test('おまかせ: 未学習が大量にあっても期限の来た復習を優先し、新しい単語も最低3枚入れる', () => {
+  const fresh = Array.from({ length: 381 }, (_, i) => w({ word: `new${i}`, createdAt: i }));
+  const due = Array.from({ length: 5 }, (_, i) => w({ word: `due${i}`, level: 2, dueAt: NOW - DAY, lastStudiedAt: NOW - 3 * DAY }));
+  const deck = pickDeck([...fresh, ...due], 10, NOW);
+  assert.equal(deck.filter((x) => x.word.startsWith('due')).length, 5);
+  assert.equal(deck.length, 10);
+  // 復習が多いときは最大7枚で、新しい単語が3枚入る(登録が古い順)
+  const manyDue = Array.from({ length: 20 }, (_, i) => w({ word: `due${i}`, level: 1, dueAt: NOW - DAY, lastStudiedAt: NOW - 2 * DAY }));
+  const deck2 = pickDeck([...fresh, ...manyDue], 10, NOW);
+  assert.equal(deck2.filter((x) => x.word.startsWith('due')).length, 7);
+  assert.deepEqual(deck2.filter((x) => x.word.startsWith('new')).map((x) => x.word).sort(), ['new0', 'new1', 'new2']);
+  // 未学習が無ければ復習だけで10枚
+  assert.equal(pickDeck(manyDue, 10, NOW).length, 10);
+  // 復習も未学習も足りなければ期限前の単語で埋める
+  const ahead = w({ word: 'ahead', level: 3, dueAt: NOW + DAY, lastStudiedAt: NOW - DAY });
+  assert.deepEqual(pickDeck([due[0], fresh[0], ahead], 10, NOW).map((x) => x.word).sort(), ['ahead', 'due0', 'new0']);
 });

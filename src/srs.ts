@@ -49,16 +49,28 @@ export function isDue(w: Word, now = Date.now()): boolean {
   return stored(w).dueAt <= now;
 }
 
-// 出題する単語を選ぶ: 期限が来ている単語を優先し、その中では理解度が低い順・期限が古い順。
-// 足りなければ期限前の単語から理解度が低い順に補う。出題順はシャッフルする
-export function pickDeck(words: Word[], size: number, now = Date.now(), rand = Math.random): Word[] {
-  const key = (w: Word) => [isDue(w, now) ? 0 : 1, effectiveLevel(w, now), stored(w).dueAt] as const;
-  const sorted = [...words].sort((a, b) => {
-    const ka = key(a);
-    const kb = key(b);
-    return ka[0] - kb[0] || ka[1] - kb[1] || ka[2] - kb[2];
-  });
-  const deck = sorted.slice(0, size);
+// 出題する単語を選ぶ。
+//   1. 期限が来た復習(学習済み)を、理解度が低い順・期限が古い順に最大 size - minNew 枚
+//   2. 未学習の単語を登録が古い順に、残りの枠へ(未学習があれば最低 minNew 枚)
+//   3. まだ枠が余れば、残りの復習 → 残りの未学習 → 期限前の単語(理解度が低い順)で埋める
+// 未学習が大量にあっても今日の復習が後回しにならず、復習が溜まっていても新しい単語が少しずつ入る。
+// 出題順はシャッフルする
+export function pickDeck(words: Word[], size: number, now = Date.now(), rand = Math.random, minNew = 3): Word[] {
+  const byLevel = (a: Word, b: Word) =>
+    effectiveLevel(a, now) - effectiveLevel(b, now) || stored(a).dueAt - stored(b).dueAt;
+  const reviews = words.filter((w) => isReview(w, now)).sort(byLevel);
+  const fresh = words.filter(isNew).sort((a, b) => a.createdAt - b.createdAt);
+  const ahead = words.filter((w) => !isNew(w) && !isDue(w, now)).sort(byLevel);
+
+  const reviewSlots = Math.max(0, size - Math.min(minNew, fresh.length));
+  const takeReview = reviews.slice(0, reviewSlots);
+  const takeNew = fresh.slice(0, size - takeReview.length);
+  const deck = [...takeReview, ...takeNew];
+  // 枠が余った分を補う
+  for (const w of [...reviews.slice(takeReview.length), ...fresh.slice(takeNew.length), ...ahead]) {
+    if (deck.length >= size) break;
+    deck.push(w);
+  }
   for (let i = deck.length - 1; i > 0; i--) {
     const j = Math.floor(rand() * (i + 1));
     [deck[i], deck[j]] = [deck[j], deck[i]];
@@ -89,14 +101,24 @@ export function stageCounts(words: Word[], now = Date.now()): Record<Stage['key'
 export const isNew = (w: Word) => !w.lastStudiedAt;
 // 今日の復習: 学習したことがあり、復習期限が来ている
 export const isReview = (w: Word, now = Date.now()) => !isNew(w) && isDue(w, now);
-// 苦手: 学習したことがあり、現在の理解度が 2 以下(学習中まで)
-export const isWeak = (w: Word, now = Date.now()) => !isNew(w) && effectiveLevel(w, now) <= 2;
+// 苦手: 間違えたことがあり、間違いの割合が3割以上で、まだ定着していない(現在の理解度が4以下)。
+// 理解度だけで決めると「1回正解しただけ」の単語まで入るため、実際の正誤を基準にする
+export const WEAK_RATE = 0.3;
+export const wrongRate = (w: Word) => (w.correct + w.wrong > 0 ? w.wrong / (w.correct + w.wrong) : 0);
+export const isWeak = (w: Word, now = Date.now()) =>
+  !isNew(w) && w.wrong >= 1 && wrongRate(w) >= WEAK_RATE && effectiveLevel(w, now) <= 4;
 
-// 苦手な単語の上位: 理解度が低い順、同じなら間違いが多い順
+// 苦手な単語の上位: 間違いの割合が高い順、同じなら間違いが多い順・理解度が低い順
 export function weakest(words: Word[], n: number, now = Date.now()): Word[] {
   return words
     .filter((w) => isWeak(w, now))
-    .sort((a, b) => effectiveLevel(a, now) - effectiveLevel(b, now) || b.wrong - a.wrong || b.lastStudiedAt - a.lastStudiedAt)
+    .sort(
+      (a, b) =>
+        wrongRate(b) - wrongRate(a) ||
+        b.wrong - a.wrong ||
+        effectiveLevel(a, now) - effectiveLevel(b, now) ||
+        b.lastStudiedAt - a.lastStudiedAt,
+    )
     .slice(0, n);
 }
 

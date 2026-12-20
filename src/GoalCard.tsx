@@ -68,11 +68,14 @@ export function StudentStats({ words, goal }: { words: Word[]; goal: GoalStats |
       {weak.length > 0 && (
         <>
           <h3 className="label">苦手な単語</h3>
+          <p className="muted small">間違いの割合が3割以上で、まだ定着していない単語（割合が高い順）</p>
           <ul className="weak-list">
             {weak.map((w) => (
               <li key={w.id}>
                 <span className="weak-word">{w.word}</span>
-                <span className="muted small">間違い {w.wrong} 回</span>
+                <span className="muted small">
+                  間違い {w.wrong} / {w.correct + w.wrong} 回
+                </span>
                 <LevelMeter level={effectiveLevel(w)} compact />
               </li>
             ))}

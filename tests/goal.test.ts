@@ -29,7 +29,12 @@ test('単語の分類', () => {
   const w = (p: Partial<Word>): Word => ({ id: 'x', word: 'x', meanings: [], ipa: '', kana: '', example: '', createdAt: 0, correct: 0, wrong: 0, lastStudiedAt: 0, ...p });
   const fresh = w({});
   const weakDue = w({ word: 'a', lastStudiedAt: NOW - 2 * DAY, level: 1, dueAt: NOW - DAY, wrong: 3 });
-  const weak2 = w({ word: 'b', lastStudiedAt: NOW - DAY, level: 2, dueAt: NOW + DAY, wrong: 1 });
+  const weak2 = w({ word: 'b', lastStudiedAt: NOW - DAY, level: 2, dueAt: NOW + DAY, correct: 2, wrong: 1 });
+  // 1回正解しただけ(間違い0)は苦手ではない / 間違いの割合が3割未満も苦手ではない / 定着した単語も苦手ではない
+  const once = w({ word: 'd', lastStudiedAt: NOW - DAY, level: 2, dueAt: NOW + DAY, correct: 1 });
+  const rare = w({ word: 'e', lastStudiedAt: NOW - DAY, level: 3, dueAt: NOW + DAY, correct: 4, wrong: 1 });
+  const mastered = w({ word: 'f', lastStudiedAt: NOW - DAY, level: 6, dueAt: NOW + DAY, correct: 1, wrong: 2 });
+  assert.deepEqual([once, rare, mastered].map((x) => isWeak(x, NOW)), [false, false, false]);
   const good = w({ word: 'c', lastStudiedAt: NOW - DAY, level: 5, dueAt: NOW + 10 * DAY });
   assert.deepEqual([isNew(fresh), isReview(fresh, NOW), isWeak(fresh, NOW)], [true, false, false]);
   assert.deepEqual([isReview(weakDue, NOW), isWeak(weakDue, NOW)], [true, true]);

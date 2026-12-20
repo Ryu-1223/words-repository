@@ -72,6 +72,11 @@ export function watchUser(cb: (user: User | null) => void, onError: (e: unknown)
   }
   const a = auth;
   return onAuthStateChanged(a, (u) => {
+    // 別のアカウントに切り替わったら(ユーザー名でのログイン・講師としてのログイン・PIN の再設定で
+    // ログアウトされた場合など)、前のアカウントで受け取る設定にした通知のトークンを無効にする。
+    // ログインに失敗したときは切り替わらないので、通知もそのまま残る
+    const owner = localStorage.getItem(PUSH_UID_KEY);
+    if (u && owner && owner !== u.uid) void releasePushToken();
     if (u) cb(u);
     else signInAnonymously(a).catch(onError); // 成功すると再びこのコールバックが呼ばれる
   });
@@ -163,6 +168,7 @@ export function authErrorMessage(e: unknown): string {
 
 // ログアウト(ユーザー名でログイン中のときだけ使う)。ログアウト後は新しい匿名アカウントになる
 export async function logout(): Promise<void> {
+  await releasePushToken(); // 前のアカウントの復習通知がこの端末に届き続けないようにする
   if (auth) await signOut(auth);
 }
 
@@ -325,6 +331,27 @@ export async function generateExample(word: string, meanings: string[]): Promise
   const data = (await res.json().catch(() => ({}))) as { en?: string; ja?: string; error?: string };
   if (!res.ok || !data.en || !data.ja) throw new Error(data.error ?? `AI で例文を作れなかった。(${res.status})`);
   return { en: data.en, ja: data.ja };
+}
+
+// ---------- PIN の再設定(講師 → 担当生徒) ----------
+// サーバー(/api/reset-pin)が新しい PIN を乱数で作って生徒のパスワードを変え、講師の画面にだけ返す
+export async function resetStudentPin(studentUid: string): Promise<{ username: string; pin: string }> {
+  const user = auth?.currentUser;
+  if (!user) throw new Error('ログインしていない。');
+  let res: Response;
+  try {
+    res = await fetch('/api/reset-pin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await user.getIdToken()}` },
+      body: JSON.stringify({ studentUid }),
+      cache: 'no-store',
+    });
+  } catch {
+    throw new Error('通信できなかった。電波の状況を確認してほしい。');
+  }
+  const data = (await res.json().catch(() => ({}))) as { username?: string; pin?: string; error?: string };
+  if (!res.ok || !data.username || !data.pin) throw new Error(data.error ?? `PIN を作り直せなかった。(${res.status})`);
+  return { username: data.username, pin: data.pin };
 }
 
 // ---------- 単語データ ----------
@@ -499,11 +526,39 @@ export async function deleteWords(uid: string | null, ids: string[]): Promise<vo
 
 // ---------- 通知の端末トークン ----------
 // users/{uid}/pushTokens/{token}: 本人だけが読み書きでき、送信はサーバー(api/notify.ts)が行う
+// この端末で通知を受け取る設定にしたときのトークンと、そのときのアカウント
+const PUSH_TOKEN_KEY = 'tangocho-push-token';
+const PUSH_UID_KEY = 'tangocho-push-uid';
+export const localPushToken = () => localStorage.getItem(PUSH_TOKEN_KEY);
+
 export async function savePushToken(uid: string, token: string): Promise<void> {
   if (!db) return;
   await setDoc(doc(db, 'users', uid, 'pushTokens', token), { token, createdAt: Date.now() });
+  localStorage.setItem(PUSH_TOKEN_KEY, token);
+  localStorage.setItem(PUSH_UID_KEY, uid);
 }
-export async function deletePushToken(uid: string, token: string): Promise<void> {
-  if (!db) return;
-  await deleteDoc(doc(db, 'users', uid, 'pushTokens', token));
+
+// 通信できないときに待ち続けないよう、一定時間で諦める
+const withTimeout = (p: Promise<unknown>, ms: number) =>
+  Promise.race([p.catch(() => {}), new Promise((r) => setTimeout(r, ms))]);
+
+// この端末の通知をやめる: Firestore のトークンを消し(ログイン中のアカウントのものだけ消せる)、
+// トークン自体も無効にする。無効にしたトークンは、消し損ねて残っていても送信時にサーバーが削除する。
+// ログアウト・アカウントの切り替え・通知をやめるときに呼ぶ
+export async function releasePushToken(): Promise<void> {
+  const token = localStorage.getItem(PUSH_TOKEN_KEY);
+  const owner = localStorage.getItem(PUSH_UID_KEY);
+  localStorage.removeItem(PUSH_TOKEN_KEY);
+  localStorage.removeItem(PUSH_UID_KEY);
+  if (!token || !app) return;
+  const current = auth?.currentUser?.uid;
+  const jobs: Promise<unknown>[] = [
+    import('firebase/messaging').then(({ deleteToken, getMessaging }) => deleteToken(getMessaging(app))),
+  ];
+  // owner が無いのは以前の版で保存したトークン(今のアカウントのものとみなす)
+  if (db && current && (!owner || owner === current)) {
+    jobs.push(deleteDoc(doc(db, 'users', current, 'pushTokens', token)));
+  }
+  // 片方が失敗しても、もう片方(特に Firestore の削除がサーバーに届くまで)は待つ
+  await withTimeout(Promise.all(jobs.map((j) => j.catch(() => {}))), 4000);
 }
