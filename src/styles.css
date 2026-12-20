@@ -344,3 +344,9 @@ ul { list-style: none; }
 .pin-result dt { color: var(--muted, #888); font-size: 0.9em; }
 .pin-result dd { margin: 0; font-weight: 600; }
 .pin-result .pin-digits { font-size: 2em; letter-spacing: 0.3em; font-variant-numeric: tabular-nums; }
+
+/* 結果画面の「通知をオンにしませんか？」 */
+.push-prompt { text-align: left; border: 1px solid var(--line, #e3e0d8); border-radius: 14px; padding: 12px 14px; margin: 12px 0; background: var(--card, #fff); }
+.push-prompt-line { margin: 0 0 8px; font-weight: 600; }
+.push-prompt .row.end { gap: 8px; }
+.push-prompt-done { margin: 12px 0; }

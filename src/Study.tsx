@@ -1,3 +1,4 @@
+import { PushPrompt } from './PushSection';
 import { useMemo, useRef, useState } from 'react';
 import { saveGoal, saveWord } from './store';
 import { recordSet } from './goal';
@@ -209,6 +210,8 @@ export default function Study({ words, uid, goal, onAdd }: Props) {
           {practice ? `練習 ${total} 枚 完了` : `${total} 枚すべて完了`}
         </p>
         {practice ? <p className="muted small">練習なので理解度と毎日の目標は変わらない</p> : <GoalCard goal={goal} compact />}
+        {/* 1セット終えたところで、まだなら復習の通知をすすめる */}
+        {!practice && uid && <PushPrompt uid={uid} />}
         <p className="muted">
           1回目で正解: {total - missed.size} 枚 / やり直した: {missed.size} 枚
         </p>

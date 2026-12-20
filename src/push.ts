@@ -14,6 +14,8 @@ export type PushState = 'unavailable' | 'needs-install' | 'off' | 'on' | 'denied
 
 // この端末での通知の状態
 export async function pushState(): Promise<PushState> {
+  // iPhone の Safari のタブで開いているとき(ホーム画面から開いていない)は通知を使えない
+  if (isIOS && !isStandalone()) return 'needs-install';
   if (!firebaseApp || !VAPID_KEY || !('serviceWorker' in navigator) || !('Notification' in window)) {
     return isIOS && !isStandalone() ? 'needs-install' : 'unavailable';
   }
