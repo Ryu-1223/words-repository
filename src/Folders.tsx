@@ -44,16 +44,82 @@ export function FolderChips({
   );
 }
 
-// 単語のフォルダを選ぶセレクト
-export function FolderSelect({ folders, value, onChange }: { folders: Folder[]; value: string | null; onChange: (v: string | null) => void }) {
+// 単語のフォルダを選ぶセレクト。末尾の「新しいフォルダを作る」から、その場で作って選べる
+const NEW = '__new__';
+export function FolderSelect({
+  uid,
+  folders,
+  value,
+  onChange,
+}: {
+  uid: string | null;
+  folders: Folder[];
+  value: string | null;
+  onChange: (v: string | null) => void;
+}) {
+  const [creating, setCreating] = useState(false);
+  const [created, setCreated] = useState<string | null>(null); // この画面で作ったフォルダの ID
+  const [createdName, setCreatedName] = useState('');
+  const [name, setName] = useState('');
+  const [error, setError] = useState('');
+
+  const create = () => {
+    const e = folderNameError(name, folders);
+    if (e) return setError(e);
+    const id = newFolderId();
+    void saveFolder(uid, { id, name: name.trim(), createdAt: Date.now() });
+    setCreated(id);
+    setCreatedName(name.trim());
+    onChange(id); // 作ったフォルダをそのまま選ぶ
+    setCreating(false);
+    setName('');
+    setError('');
+  };
+
+  if (creating) {
+    return (
+      <div className="folder-new">
+        <div className="row">
+          <input
+            className="field"
+            placeholder="新しいフォルダ名"
+            value={name}
+            autoFocus
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && create()}
+          />
+          <button className="btn" onClick={create} disabled={!name.trim()}>
+            作成
+          </button>
+          <button
+            className="link"
+            onClick={() => {
+              setCreating(false);
+              setError('');
+            }}
+          >
+            やめる
+          </button>
+        </div>
+        {error && <p className="warn-text small">{error}</p>}
+      </div>
+    );
+  }
   return (
-    <select className="field" value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}>
+    <select
+      className="field"
+      value={value ?? ''}
+      onChange={(e) => (e.target.value === NEW ? setCreating(true) : onChange(e.target.value || null))}
+    >
       <option value="">未分類</option>
       {folders.map((f) => (
         <option key={f.id} value={f.id}>
           {f.name}
         </option>
       ))}
+      {/* 作成直後でまだ一覧に届いていないフォルダも選択状態を保つ */}
+      {value && value === created && !folders.some((f) => f.id === value) && <option value={value}>{createdName}</option>}
+      <option value={NEW}>＋ 新しいフォルダを作る</option>
     </select>
   );
 }

@@ -130,7 +130,7 @@ export default function AddWord({ words, uid, addedBy = 'student', editing, onEd
       wrong: editing?.wrong ?? 0,
       lastStudiedAt: editing?.lastStudiedAt ?? 0,
       addedBy: editing ? editing.addedBy : addedBy,
-      folderId: folderId && folders.some((f) => f.id === folderId) ? folderId : null,
+      folderId: folderId ?? null, // 存在しないフォルダを指す場合は表示側(inFolder)で未分類として扱う
     };
     await saveWord(uid, word);
     setSaved(`「${word.word}」を${editing ? '更新' : '登録'}した`);
@@ -196,7 +196,7 @@ export default function AddWord({ words, uid, addedBy = 'student', editing, onEd
         />
 
         <h3 className="label">フォルダ</h3>
-        <FolderSelect folders={folders} value={folderId} onChange={setFolderId} />
+        <FolderSelect uid={uid} folders={folders} value={folderId} onChange={setFolderId} />
 
         <button className="btn primary wide" onClick={save} disabled={draft.selected.length === 0}>
           {editing ? '更新する' : '単語帳に登録する'}

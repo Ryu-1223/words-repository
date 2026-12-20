@@ -294,3 +294,4 @@ ul { list-style: none; }
 .scope { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); width: 100%; max-width: 360px; margin: 6px 0; text-align: left; }
 .import-summary { list-style: none; margin: 10px 0; font-size: 14px; }
 .import-summary li { padding: 4px 0; border-bottom: 1px solid var(--line); }
+.folder-new .row { align-items: center; }
