@@ -37,12 +37,15 @@ const config = {
   authDomain: env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined,
   projectId: env.VITE_FIREBASE_PROJECT_ID as string | undefined,
   appId: env.VITE_FIREBASE_APP_ID as string | undefined,
+  // 通知(Cloud Messaging)に必要な送信者 ID は appId ("1:<送信者ID>:web:...") の2番目の値
+  messagingSenderId: (env.VITE_FIREBASE_APP_ID as string | undefined)?.split(':')[1],
 };
 
 // 環境変数が設定されているときだけ Firebase を使う
 export const firebaseEnabled = Boolean(config.apiKey && config.projectId);
 
 const app = firebaseEnabled ? initializeApp(config) : null;
+export const firebaseApp = app; // 通知(src/push.ts)で使う
 const auth = app ? getAuth(app) : null;
 // オフラインでも読み書きでき、復帰時に自動で同期されるようにローカルキャッシュを有効化
 const db = app
@@ -492,4 +495,15 @@ export async function deleteWords(uid: string | null, ids: string[]): Promise<vo
   if (db && uid) return chunkedBatch(uid, ids, (b, ref) => b.delete(ref));
   const set = new Set(ids);
   writeLocal(readLocal().filter((w) => !set.has(w.id)));
+}
+
+// ---------- 通知の端末トークン ----------
+// users/{uid}/pushTokens/{token}: 本人だけが読み書きでき、送信はサーバー(api/notify.ts)が行う
+export async function savePushToken(uid: string, token: string): Promise<void> {
+  if (!db) return;
+  await setDoc(doc(db, 'users', uid, 'pushTokens', token), { token, createdAt: Date.now() });
+}
+export async function deletePushToken(uid: string, token: string): Promise<void> {
+  if (!db) return;
+  await deleteDoc(doc(db, 'users', uid, 'pushTokens', token));
 }

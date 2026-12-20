@@ -28,6 +28,7 @@ export default defineConfig({
         // 辞書 JSON は大きいので事前キャッシュせず、使った頭文字の分だけ保存する
         globPatterns: ['**/*.{js,css,html,svg,png}'],
         navigateFallbackDenylist: [/^\/api\//], // API は Service Worker で横取りしない
+        importScripts: ['push-sw.js'], // 復習の通知を表示する処理
         runtimeCaching: [
           {
             urlPattern: /\/dict\/.*\.json$/,

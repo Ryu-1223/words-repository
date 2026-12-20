@@ -42,6 +42,11 @@ service cloud.firestore {
         allow read, write: if signedIn() && (me() == uid || isTeacherOf(uid));
       }
 
+      // 復習の通知の端末トークン: 本人だけが読み書きできる(送信はサーバーが Admin SDK で行う)
+      match /pushTokens/{token} {
+        allow read, write: if signedIn() && me() == uid;
+      }
+
       // 生徒側から見た担当講師(生徒が有効な招待コードで作る。生徒・講師のどちらからでも解除できる)
       match /teachers/{teacherUid} {
         allow read: if signedIn() && (me() == uid || me() == teacherUid);

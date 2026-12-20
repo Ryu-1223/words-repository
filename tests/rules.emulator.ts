@@ -57,6 +57,9 @@ test('講師・生徒・無関係の人の権限', async () => {
   await ok(setDoc(doc(A.db, 'users', A.uid, 'words', 'apple'), word('apple', 'student')));
   await denied(getDoc(doc(B.db, 'users', A.uid, 'words', 'apple')));
   await denied(getDoc(doc(T.db, 'users', A.uid, 'words', 'apple')));
+  // 通知の端末トークン: 本人だけ
+  await ok(setDoc(doc(A.db, 'users', A.uid, 'pushTokens', 'tokA'), { token: 'tokA', createdAt: 1 }));
+  await denied(getDoc(doc(B.db, 'users', A.uid, 'pushTokens', 'tokA')));
   // フォルダ: 本人は作れる、他人は読めない
   await ok(setDoc(doc(A.db, 'users', A.uid, 'folders', 'f1'), { id: 'f1', name: '英検', createdAt: 1 }));
   await denied(getDoc(doc(B.db, 'users', A.uid, 'folders', 'f1')));
@@ -97,6 +100,8 @@ test('講師・生徒・無関係の人の権限', async () => {
   await ok(getDoc(doc(T.db, 'users', A.uid)));
   await ok(getDocs(collection(T.db, 'users', T.uid, 'students')));
   await ok(setDoc(doc(T.db, 'users', A.uid, 'words', 'banana'), word('banana', 'teacher')));
+  // 担当講師でも生徒の通知トークンは読めない
+  await denied(getDoc(doc(T.db, 'users', A.uid, 'pushTokens', 'tokA')));
   // 担当講師は生徒のフォルダを読み書きできる、別の講師はできない
   await ok(getDoc(doc(T.db, 'users', A.uid, 'folders', 'f1')));
   await ok(setDoc(doc(T.db, 'users', A.uid, 'folders', 'f2'), { id: 'f2', name: '旧単語帳', createdAt: 2 }));

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
 import AccountDialog from './AccountDialog';
 import TeacherAuthDialog from './TeacherAuthDialog';
+import PushSection from './PushSection';
 import { joinTeacher, logout, profileName, setDisplayName, unlink, usernameOf, watchMyTeachers } from './store';
 import type { Profile, TeacherLink, Word } from './types';
 
@@ -147,6 +148,8 @@ export default function AccountSheet({ user, profile, words, onClose, onNotice }
           </div>
           {error && <p className="warn-text small">{error}</p>}
         </section>
+
+        <PushSection uid={user.uid} />
 
         <section className="sheet-section">
           <button className="link" onClick={() => setView('teacher')}>

@@ -16,7 +16,8 @@ export default function App() {
   const [authReady, setAuthReady] = useState(!firebaseEnabled);
   const [authError, setAuthError] = useState(''); // 匿名ログイン自体に失敗したとき
   const [words, setWords] = useState<Word[]>([]);
-  const [tab, setTab] = useState<Tab>('list');
+  // 通知から開いたとき(?tab=study)は学習タブから始める
+  const [tab, setTab] = useState<Tab>(() => (new URLSearchParams(location.search).get('tab') === 'study' ? 'study' : 'list'));
   const [editing, setEditing] = useState<Word | null>(null); // 編集中の単語(追加タブを編集モードで開く)
   const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null); // 連携の結果などのお知らせ
   const [accountOpen, setAccountOpen] = useState(false); // 「アカウント」シート
