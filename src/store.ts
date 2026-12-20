@@ -29,7 +29,7 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import type { Folder, Invite, Profile, Role, StudentLink, TeacherLink, Word } from './types';
+import type { Folder, GoalStats, Invite, Profile, Role, StudentLink, TeacherLink, Word } from './types';
 
 const env = import.meta.env;
 const config = {
@@ -168,8 +168,11 @@ export async function logout(): Promise<void> {
 
 export function watchProfile(user: User, cb: (p: Profile | null) => void): () => void {
   if (!db) {
-    cb({ role: 'student' });
-    return () => {};
+    // ローカルモード: 目標の記録だけ localStorage に持つ
+    const emit = () => cb({ role: 'student', goal: readLocalGoal() });
+    localGoalListeners.add(emit);
+    emit();
+    return () => localGoalListeners.delete(emit);
   }
   const ref = doc(db, 'users', user.uid);
   // 講師は登録時に自分でプロフィールを作るので、生徒(匿名・生徒のユーザー名)のときだけ自動作成する
@@ -443,4 +446,25 @@ export async function bulkImport(uid: string, folders: Folder[], words: Word[], 
     await batch.commit(); // 取り込みはサーバーに届いたことを確かめながら進める
     onProgress?.(Math.min(i + 400, ops.length));
   }
+}
+
+// ---------- 毎日の目標 ----------
+const LOCAL_GOAL_KEY = 'tangocho-goal';
+const localGoalListeners = new Set<() => void>();
+function readLocalGoal(): GoalStats | undefined {
+  try {
+    return JSON.parse(localStorage.getItem(LOCAL_GOAL_KEY) ?? 'null') ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+// 目標の記録を保存する(本人のプロフィール users/{uid} の goal)
+export async function saveGoal(uid: string | null, goal: GoalStats): Promise<void> {
+  if (db && uid) {
+    void setDoc(doc(db, 'users', uid), { goal }, { merge: true });
+    return;
+  }
+  localStorage.setItem(LOCAL_GOAL_KEY, JSON.stringify(goal));
+  localGoalListeners.forEach((f) => f());
 }

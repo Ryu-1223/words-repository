@@ -7,6 +7,7 @@ import type { Profile, Word } from './types';
 import AddWord from './AddWord';
 import WordList from './WordList';
 import Study from './Study';
+import { isReview } from './srs';
 
 type Tab = 'list' | 'add' | 'study';
 
@@ -78,6 +79,7 @@ export default function App() {
   const anonymous = firebaseEnabled && (user?.isAnonymous ?? true);
 
   // 講師アカウントなら講師の画面
+  const reviewCount = words.filter((w) => isReview(w)).length;
   if (user && profile?.role === 'teacher') return <TeacherApp user={user} profile={profile} />;
   if (isTeacherUser(user) && !profile) return <div className="center-screen muted">読み込み中…</div>;
 
@@ -133,7 +135,7 @@ export default function App() {
       )}
 
       <main className="content">
-        {tab === 'list' && <WordList words={words} uid={uid} onEdit={openEdit} onAdd={() => go('add')} />}
+        {tab === 'list' && <WordList words={words} uid={uid} goal={profile?.goal} showGoal onEdit={openEdit} onAdd={() => go('add')} />}
         {tab === 'add' && (
           <AddWord
             key={editing?.id ?? 'new'}
@@ -144,7 +146,7 @@ export default function App() {
             onDone={() => setEditing(null)}
           />
         )}
-        {tab === 'study' && <Study words={words} uid={uid} onAdd={() => go('add')} />}
+        {tab === 'study' && <Study words={words} uid={uid} goal={profile?.goal} onAdd={() => go('add')} />}
       </main>
 
       <nav className="tabbar">
@@ -156,6 +158,8 @@ export default function App() {
         </button>
         <button className={tab === 'study' ? 'tab active' : 'tab'} onClick={() => go('study')}>
           <span className="tab-icon">🃏</span>学習
+          {/* 今日の復習(学習済みで期限が来た単語)の件数 */}
+          {reviewCount > 0 && <span className="tab-badge">{reviewCount > 99 ? '99+' : reviewCount}</span>}
         </button>
       </nav>
     </div>

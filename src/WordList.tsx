@@ -6,17 +6,20 @@ import { effectiveLevel, isDue, stored } from './srs';
 import LevelMeter, { StageSummary } from './LevelMeter';
 import Credits from './Credits';
 import { FolderChips, FolderManager, inFolder, useFolders, type FolderFilter } from './Folders';
-import type { Role, Word } from './types';
+import GoalCard from './GoalCard';
+import type { GoalStats, Role, Word } from './types';
 
 interface Props {
   words: Word[];
   uid: string | null;
   viewer?: Role; // 見ている人の役割(講師なら追加者の区別などを強調する)
+  goal?: GoalStats; // 毎日の目標の記録
+  showGoal?: boolean; // 毎日の目標カードを出す(生徒の画面)
   onEdit: (w: Word) => void;
   onAdd: () => void;
 }
 
-export default function WordList({ words, uid, viewer = 'student', onEdit, onAdd }: Props) {
+export default function WordList({ words, uid, viewer = 'student', goal, showGoal = false, onEdit, onAdd }: Props) {
   const [query, setQuery] = useState('');
   const [byFilter, setByFilter] = useState<'all' | Role>('all'); // 追加者で絞り込み
   const [sort, setSort] = useState<'new' | 'level'>('new'); // 並び順: 新しい順 / 理解度が低い順
@@ -69,6 +72,7 @@ export default function WordList({ words, uid, viewer = 'student', onEdit, onAdd
 
   return (
     <section className="panel">
+      {showGoal && <GoalCard goal={goal} />}
       <div className="list-head">
         <h2 className="title">単語帳</h2>
         <span className="muted">{words.length} 語</span>

@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import { StageSummary } from './LevelMeter';
+import { daysAgo, StudentStats } from './GoalCard';
+import { goalView } from './goal';
+import { isReview, lastStudied } from './srs';
 import type { User } from 'firebase/auth';
 import AddWord from './AddWord';
 import ImportLegacy from './ImportLegacy';
@@ -132,6 +135,10 @@ function StudentRow({ uid, onOpen }: { uid: string; onOpen: () => void }) {
         <span className="w-mean">
           {words.length} 語（講師が追加 {byTeacher} 語）
         </span>
+        <span className="row-meta">
+          最終学習 {daysAgo(lastStudied(words))} ・ 復習待ち {words.filter((w) => isReview(w)).length} 語 ・ {goalView(profile?.goal).streak} 日連続
+          {goalView(profile?.goal).doneToday && ' ・ 今日達成 ✓'}
+        </span>
         {words.length > 0 && <StageSummary words={words} />}
       </button>
     </li>
@@ -184,6 +191,7 @@ function StudentView({ teacherUid, studentUid, onBack }: { teacherUid: string; s
       </div>
       {importing && <ImportLegacy studentUid={studentUid} studentName={name} words={words} onClose={() => setImporting(false)} />}
       <main className="content">
+        {tab === 'list' && <StudentStats words={words} goal={profile?.goal} />}
         {tab === 'list' ? (
           <WordList words={words} uid={studentUid} viewer="teacher" onEdit={openEdit} onAdd={() => setTab('add')} />
         ) : (

@@ -295,3 +295,26 @@ ul { list-style: none; }
 .import-summary { list-style: none; margin: 10px 0; font-size: 14px; }
 .import-summary li { padding: 4px 0; border-bottom: 1px solid var(--line); }
 .folder-new .row { align-items: center; }
+
+/* ---------- 毎日の目標・学習状況 ---------- */
+.goal-card { display: grid; grid-template-columns: auto 1fr; grid-template-areas: 'streak today' 'streak total'; gap: 0 14px; align-items: center;
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; margin-bottom: 12px; text-align: left; width: 100%; }
+.goal-card.done { border-color: var(--ok); }
+.goal-streak { grid-area: streak; font-size: 13px; display: flex; align-items: baseline; gap: 4px; }
+.goal-streak b { font-size: 26px; font-family: var(--serif); }
+.goal-fire { font-size: 20px; align-self: center; }
+.goal-today { grid-area: today; font-size: 14px; }
+.goal-card.done .goal-today { color: var(--ok); }
+.goal-total { grid-area: total; font-size: 12px; }
+.tab { position: relative; }
+.tab-badge { position: absolute; top: 2px; left: 55%; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 11px; line-height: 18px; font-weight: 600; }
+.student-stats { margin-bottom: 0; padding-bottom: 6px; }
+.stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0; }
+.stat-grid div { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; }
+.stat-grid span { font-size: 11px; }
+.stat-grid b { font-size: 15px; }
+.warn-num { color: var(--accent); }
+.weak-list { list-style: none; }
+.weak-list li { display: flex; align-items: center; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.weak-word { font-family: var(--serif); font-size: 17px; flex: 1; }
+.row-meta { font-size: 12px; color: var(--muted); }

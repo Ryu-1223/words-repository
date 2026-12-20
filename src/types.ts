@@ -34,6 +34,15 @@ export interface Profile {
   username?: string; // ログイン用のユーザー名
   displayName?: string; // 講師の画面に出る名前(生徒が設定)
   createdAt?: number;
+  goal?: GoalStats; // 毎日の目標と連続学習日数(生徒)
+}
+
+// 毎日の目標の記録。日付は 'YYYY-MM-DD'(端末の現地時刻)
+export interface GoalStats {
+  lastDay: string; // 最後に目標(1セット完了)を達成した日
+  streak: number; // その日までの連続達成日数
+  totalDays: number; // 累計達成日数
+  todaySets: number; // lastDay に完了したセット数
 }
 
 export interface Invite {

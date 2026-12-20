@@ -83,3 +83,22 @@ export function stageCounts(words: Word[], now = Date.now()): Record<Stage['key'
   for (const w of words) c[stageOf(effectiveLevel(w, now)).key]++;
   return c;
 }
+
+// ---------- 単語の分類(出題範囲・集計用) ----------
+// 未学習: 一度も学習していない
+export const isNew = (w: Word) => !w.lastStudiedAt;
+// 今日の復習: 学習したことがあり、復習期限が来ている
+export const isReview = (w: Word, now = Date.now()) => !isNew(w) && isDue(w, now);
+// 苦手: 学習したことがあり、現在の理解度が 2 以下(学習中まで)
+export const isWeak = (w: Word, now = Date.now()) => !isNew(w) && effectiveLevel(w, now) <= 2;
+
+// 苦手な単語の上位: 理解度が低い順、同じなら間違いが多い順
+export function weakest(words: Word[], n: number, now = Date.now()): Word[] {
+  return words
+    .filter((w) => isWeak(w, now))
+    .sort((a, b) => effectiveLevel(a, now) - effectiveLevel(b, now) || b.wrong - a.wrong || b.lastStudiedAt - a.lastStudiedAt)
+    .slice(0, n);
+}
+
+// 最後に学習した日時(単語帳全体)。0 = 未学習
+export const lastStudied = (words: Word[]) => words.reduce((m, w) => Math.max(m, w.lastStudiedAt || 0), 0);

@@ -1,15 +1,18 @@
 import { useMemo, useRef, useState } from 'react';
-import { saveWord } from './store';
+import { saveGoal, saveWord } from './store';
+import { recordSet } from './goal';
+import GoalCard from './GoalCard';
 import LevelMeter from './LevelMeter';
 import { inFolder, useFolders, type FolderFilter } from './Folders';
 import { findSimilar } from './similar';
 import { canSpeak, speak } from './speech';
-import { effectiveLevel, isDue, nextState, pickDeck, stageOf } from './srs';
-import type { Word } from './types';
+import { effectiveLevel, isNew, isReview, isWeak, nextState, pickDeck, stageOf } from './srs';
+import type { GoalStats, Word } from './types';
 
 interface Props {
   words: Word[];
   uid: string | null;
+  goal?: GoalStats; // 毎日の目標の記録
   onAdd: () => void;
 }
 
@@ -18,7 +21,12 @@ const SWIPE_THRESHOLD = 90; // これ以上横に動かして離すとスワイ�
 // 忘却を反映した現在のレベル
 const levelNow = (w: Word) => effectiveLevel(w);
 
-export default function Study({ words, uid, onAdd }: Props) {
+// 出題の種類: おまかせ(復習期限・理解度の低さを優先) / 今日の復習だけ / 苦手だけ / 新しい単語だけ
+type Kind = 'auto' | 'review' | 'weak' | 'new';
+const KIND_LABEL: Record<Kind, string> = { auto: 'おまかせ', review: '今日の復習だけ', weak: '苦手だけ', new: '新しい単語だけ' };
+const KIND_FILTER: Record<Kind, (w: Word) => boolean> = { auto: () => true, review: (w) => isReview(w), weak: (w) => isWeak(w), new: isNew };
+
+export default function Study({ words, uid, goal, onAdd }: Props) {
   const [queue, setQueue] = useState<Word[] | null>(null); // null = 開始前
   const [total, setTotal] = useState(0);
   const [missed, setMissed] = useState<Set<string>>(new Set()); // 1回でも間違えた単語
@@ -26,7 +34,9 @@ export default function Study({ words, uid, onAdd }: Props) {
   const [flipped, setFlipped] = useState(false);
   const folders = useFolders(uid);
   const [scope, setScope] = useState<FolderFilter>('all'); // 出題範囲(フォルダ)
-  const pool = words.filter((w) => inFolder(w, scope, folders));
+  const [kind, setKind] = useState<Kind>('auto');
+  const inScope = words.filter((w) => inFolder(w, scope, folders)); // フォルダで絞った単語
+  const pool = inScope.filter(KIND_FILTER[kind]);
   const [dx, setDx] = useState(0); // ドラッグ中の横移動量
   const [leaving, setLeaving] = useState<'left' | 'right' | null>(null); // 飛んでいくアニメーション中
   const drag = useRef<{ x: number; y: number; dx: number; moved: boolean } | null>(null);
@@ -64,6 +74,7 @@ export default function Study({ words, uid, onAdd }: Props) {
           dueAt: next.dueAt,
         });
         setQueue(queue.slice(1));
+        if (queue.length === 1) void saveGoal(uid, recordSet(goal)); // 全カード完了 = 1セット達成
       } else {
         setMissed(new Set(missed).add(current.id));
         setQueue([...queue.slice(1), current]);
@@ -123,10 +134,13 @@ export default function Study({ words, uid, onAdd }: Props) {
       </section>
     );
   }
-  const dueCount = pool.filter((w) => isDue(w)).length;
+  const reviewCount = inScope.filter((w) => isReview(w)).length;
+  const newCount = inScope.filter(isNew).length;
+  const weakCount = inScope.filter((w) => isWeak(w)).length;
   if (!queue) {
     return (
       <section className="panel empty">
+        <GoalCard goal={goal} />
         <h2 className="title">カード学習</h2>
         {folders.length > 0 && (
           <label className="scope">
@@ -142,9 +156,19 @@ export default function Study({ words, uid, onAdd }: Props) {
             </select>
           </label>
         )}
+        <label className="scope">
+          出題
+          <select className="field" value={kind} onChange={(e) => setKind(e.target.value as Kind)}>
+            <option value="auto">{KIND_LABEL.auto}（{inScope.length}）</option>
+            <option value="review">{KIND_LABEL.review}（{reviewCount}）</option>
+            <option value="weak">{KIND_LABEL.weak}（{weakCount}）</option>
+            <option value="new">{KIND_LABEL.new}（{newCount}）</option>
+          </select>
+        </label>
         <p className="due-count">
-          今日復習する単語: <b>{dueCount}</b> 語
+          今日の復習 <b>{reviewCount}</b> 語 <span className="muted">／ 未学習 {newCount} 語</span>
         </p>
+        {pool.length === 0 && <p className="warn-text small">この条件に当てはまる単語は無い</p>}
         <p className="muted">
           {Math.min(DECK_SIZE, pool.length)} 枚で一区切り。表の英語を見て意味を考え、タップで裏返して答え合わせをする。
           合っていたら右、間違っていたら左へスワイプ。自信がある単語は裏返さずにそのままスワイプしてもよい（理解度が大きく上がる）。全部のカードが無くなるまで繰り返す。
@@ -160,6 +184,7 @@ export default function Study({ words, uid, onAdd }: Props) {
     return (
       <section className="panel empty">
         <p className="empty-lead">{total} 枚すべて完了</p>
+        <GoalCard goal={goal} compact />
         <p className="muted">
           1回目で正解: {total - missed.size} 枚 / やり直した: {missed.size} 枚
         </p>
@@ -173,7 +198,7 @@ export default function Study({ words, uid, onAdd }: Props) {
             </li>
           ))}
         </ul>
-        <button className="btn primary" onClick={start}>
+        <button className="btn primary" onClick={start} disabled={pool.length === 0}>
           次の{Math.min(DECK_SIZE, pool.length)}枚へ
         </button>
       </section>
