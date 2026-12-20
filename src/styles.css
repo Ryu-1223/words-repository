@@ -318,3 +318,6 @@ ul { list-style: none; }
 .weak-list li { display: flex; align-items: center; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--line); }
 .weak-word { font-family: var(--serif); font-size: 17px; flex: 1; }
 .row-meta { font-size: 12px; color: var(--muted); }
+.bulk-input { font-family: var(--serif); font-size: 17px; resize: vertical; }
+.bulk-head { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--muted); }
+.bulk-head span { flex: 1; font-weight: 600; color: var(--ink); }

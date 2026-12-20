@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { examplesFor, splitMeanings, suggest } from './dict';
+import { examplesFor, lookup, splitMeanings, suggest } from './dict';
 import ExampleField, { type ExampleValue } from './ExampleField';
 import { FolderSelect, useFolders } from './Folders';
 import { saveWord } from './store';
@@ -33,6 +33,10 @@ export default function AddWord({ words, uid, addedBy = 'student', editing, onEd
   const [custom, setCustom] = useState('');
   const [saved, setSaved] = useState('');
   const folders = useFolders(uid);
+  // まとめて追加: 1行1語で入力した単語を順番に登録する
+  const [bulkMode, setBulkMode] = useState(false); // 入力欄をまとめて追加用に切り替える
+  const [bulkText, setBulkText] = useState('');
+  const [bulk, setBulk] = useState<{ list: string[]; index: number; added: number; skipped: string[] } | null>(null);
   // 登録先フォルダ(編集時は元のフォルダ。新規は直前に選んだフォルダを引き継ぐ)
   const [folderId, setFolderId] = useState<string | null>(editing?.folderId ?? null);
 
@@ -92,10 +96,47 @@ export default function AddWord({ words, uid, addedBy = 'student', editing, onEd
     });
   };
   // 辞書に無い単語・熟語・表現を手入力で登録する
-  const pickManual = () => {
+  const pickManual = (word = input.trim()) => {
     setSaved('');
-    setDraft({ word: input.trim(), candidates: [], selected: [], ipa: '', kana: '', example: { en: '', ja: '' }, choices: [] });
+    setDraft({ word, candidates: [], selected: [], ipa: '', kana: '', example: { en: '', ja: '' }, choices: [] });
   };
+
+  // まとめて追加: i 番目の単語を開く(辞書にあれば候補から、無ければ手入力で)。最後まで行ったら結果を出す
+  const openBulk = async (b: { list: string[]; index: number; added: number; skipped: string[] }) => {
+    if (b.index >= b.list.length) {
+      setBulk(null);
+      setDraft(null);
+      setSaved(`まとめて追加: ${b.added} 語を登録した` + (b.skipped.length ? `（飛ばした: ${b.skipped.join(', ')}）` : ''));
+      return;
+    }
+    setBulk(b);
+    const w = b.list[b.index];
+    const e = await lookup(w);
+    if (e) pick(e);
+    else pickManual(w);
+  };
+  // 入力を1語ずつに分け、重複と登録済みを除く
+  const parseBulk = (text: string) => {
+    const seen = new Set<string>();
+    const list: string[] = [];
+    const skipped: string[] = [];
+    for (const line of text.split(/\n|,|、/)) {
+      const w = line.trim().replace(/\s+/g, ' ');
+      if (!w || seen.has(wordId(w))) continue;
+      seen.add(wordId(w));
+      if (registered.has(wordId(w))) skipped.push(w); // 登録済みは飛ばす
+      else list.push(w);
+    }
+    return { list, skipped };
+  };
+  const startBulk = () => {
+    const { list, skipped } = parseBulk(bulkText);
+    setBulkText('');
+    setBulkMode(false);
+    void openBulk({ list, index: 0, added: 0, skipped });
+  };
+  const bulkParsed = parseBulk(bulkText);
+  const bulkLines = bulkParsed.list.length;
 
   const toggle = (m: string) =>
     setDraft((d) =>
@@ -133,6 +174,10 @@ export default function AddWord({ words, uid, addedBy = 'student', editing, onEd
       folderId: folderId ?? null, // 存在しないフォルダを指す場合は表示側(inFolder)で未分類として扱う
     };
     await saveWord(uid, word);
+    if (bulk && !editing) {
+      void openBulk({ ...bulk, index: bulk.index + 1, added: bulk.added + 1 });
+      return;
+    }
     setSaved(`「${word.word}」を${editing ? '更新' : '登録'}した`);
     setDraft(null);
     setInput('');
@@ -143,15 +188,29 @@ export default function AddWord({ words, uid, addedBy = 'student', editing, onEd
   if (draft) {
     return (
       <section className="panel">
-        <button
-          className="link"
-          onClick={() => {
-            setDraft(null);
-            if (editing) onDone();
-          }}
-        >
-          ← {editing ? '編集をやめる' : '単語を選び直す'}
-        </button>
+        {bulk ? (
+          <div className="bulk-head">
+            <span>
+              まとめて追加 {bulk.index + 1} / {bulk.list.length}
+            </span>
+            <button className="link" onClick={() => void openBulk({ ...bulk, index: bulk.index + 1, skipped: [...bulk.skipped, draft.word] })}>
+              この語を飛ばす →
+            </button>
+            <button className="link danger-text" onClick={() => void openBulk({ ...bulk, index: bulk.list.length })}>
+              やめる
+            </button>
+          </div>
+        ) : (
+          <button
+            className="link"
+            onClick={() => {
+              setDraft(null);
+              if (editing) onDone();
+            }}
+          >
+            ← {editing ? '編集をやめる' : '単語を選び直す'}
+          </button>
+        )}
         <div className="headword-row">
           <h2 className="headword">{draft.word}</h2>
           {canSpeak && (
@@ -199,7 +258,7 @@ export default function AddWord({ words, uid, addedBy = 'student', editing, onEd
         <FolderSelect uid={uid} folders={folders} value={folderId} onChange={setFolderId} />
 
         <button className="btn primary wide" onClick={save} disabled={draft.selected.length === 0}>
-          {editing ? '更新する' : '単語帳に登録する'}
+          {editing ? '更新する' : bulk ? (bulk.index + 1 < bulk.list.length ? '登録して次へ' : '登録して終わる') : '単語帳に登録する'}
         </button>
       </section>
     );
@@ -210,8 +269,36 @@ export default function AddWord({ words, uid, addedBy = 'student', editing, onEd
   const exactInDict = suggestions.some((s) => s[0].toLowerCase() === trimmed.toLowerCase());
   return (
     <section className="panel">
-      <h2 className="title">単語・表現を追加する</h2>
+      <div className="list-head">
+        <h2 className="title">単語・表現を追加する</h2>
+        <button className="link small" onClick={() => setBulkMode(!bulkMode)}>
+          {bulkMode ? '1語ずつ追加' : 'まとめて追加'}
+        </button>
+      </div>
       {saved && <p className="ok-text">{saved}</p>}
+      {bulkMode && (
+        <>
+          <textarea
+            className="field bulk-input"
+            rows={6}
+            placeholder={'1行に1語ずつ入力（例）\nabandon\nlook up to\nvivid'}
+            value={bulkText}
+            autoFocus
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            onChange={(e) => setBulkText(e.target.value)}
+          />
+          <p className="muted small">
+            入力した順に、意味を選んで登録していく。登録済みの単語は飛ばす。
+            {bulkParsed.skipped.length > 0 && `（登録済み: ${bulkParsed.skipped.join(', ')}）`}
+          </p>
+          <button className="btn primary wide" disabled={bulkLines === 0} onClick={startBulk}>
+            {bulkLines} 語を順番に登録する
+          </button>
+        </>
+      )}
+      {!bulkMode && (<>
       <input
         className="field big"
         placeholder="英単語を入力（例: abandon）"
@@ -249,11 +336,12 @@ export default function AddWord({ words, uid, addedBy = 'student', editing, onEd
       </ul>
 
       {trimmed && !duplicate && !exactInDict && (
-        <button className="btn wide" onClick={pickManual}>
+        <button className="btn wide" onClick={() => pickManual()}>
           「{trimmed}」を手入力で登録する
         </button>
       )}
       {!trimmed && <p className="muted">入力を始めると、まだ登録していない単語の候補が表示される。熟語や定型表現は手入力で登録できる。</p>}
+      </>)}
     </section>
   );
 }
