@@ -350,3 +350,12 @@ ul { list-style: none; }
 .push-prompt-line { margin: 0 0 8px; font-weight: 600; }
 .push-prompt .row.end { gap: 8px; }
 .push-prompt-done { margin: 12px 0; }
+
+/* 使い方 */
+.help { text-align: left; }
+.help .seg { margin: 4px 0 8px; }
+.help-item { border-top: 1px solid var(--line); padding: 10px 0; }
+.help-item h3 { font-size: 16px; margin: 0 0 6px; }
+.help-item ul { margin: 0; padding-left: 1.2em; list-style: disc; }
+.help-item li { font-size: 14px; line-height: 1.6; margin: 2px 0; }
+.topbar .help-link { margin-right: 10px; font-size: 14px; }

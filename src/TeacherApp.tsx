@@ -6,6 +6,7 @@ import { isReview, lastStudied } from './srs';
 import type { User } from 'firebase/auth';
 import AddWord from './AddWord';
 import ImportLegacy from './ImportLegacy';
+import Help from './Help';
 import WordList from './WordList';
 import {
   createInvite,
@@ -30,6 +31,7 @@ interface Props {
 export default function TeacherApp({ user, profile }: Props) {
   const [students, setStudents] = useState<StudentLink[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
+  const [helpOpen, setHelpOpen] = useState(false); // 使い方
 
   useEffect(() => watchStudents(user.uid, setStudents), [user.uid]);
 
@@ -40,6 +42,9 @@ export default function TeacherApp({ user, profile }: Props) {
           マイ単語帳 <span className="badge teacher">講師</span>
         </h1>
         <span className="account">
+          <button className="link help-link" onClick={() => setHelpOpen(true)}>
+            使い方
+          </button>
           <span className="muted">{profile.username}</span>
           <button
             className="link"
@@ -51,6 +56,7 @@ export default function TeacherApp({ user, profile }: Props) {
           </button>
         </span>
       </header>
+      {helpOpen && <Help role="teacher" onClose={() => setHelpOpen(false)} />}
       {selected ? (
         <StudentView teacherUid={user.uid} studentUid={selected} onBack={() => setSelected(null)} />
       ) : (
