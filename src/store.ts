@@ -468,3 +468,28 @@ export async function saveGoal(uid: string | null, goal: GoalStats): Promise<voi
   localStorage.setItem(LOCAL_GOAL_KEY, JSON.stringify(goal));
   localGoalListeners.forEach((f) => f());
 }
+
+// ---------- 複数の単語をまとめて操作 ----------
+// 1回の書き込みは400件ずつに分ける(Firestore の一括書き込みの上限は500件)
+async function chunkedBatch(uid: string, ids: string[], apply: (batch: ReturnType<typeof writeBatch>, ref: ReturnType<typeof doc>) => void) {
+  if (!db) return;
+  for (let i = 0; i < ids.length; i += 400) {
+    const batch = writeBatch(db);
+    for (const id of ids.slice(i, i + 400)) apply(batch, doc(db, 'users', uid, 'words', id));
+    void batch.commit(); // オフラインでもローカルには即反映される
+  }
+}
+
+// 選んだ単語をフォルダへ移す(null = 未分類)
+export async function moveWords(uid: string | null, ids: string[], folderId: string | null): Promise<void> {
+  if (db && uid) return chunkedBatch(uid, ids, (b, ref) => b.update(ref, { folderId }));
+  const set = new Set(ids);
+  writeLocal(readLocal().map((w) => (set.has(w.id) ? { ...w, folderId } : w)));
+}
+
+// 選んだ単語を削除する
+export async function deleteWords(uid: string | null, ids: string[]): Promise<void> {
+  if (db && uid) return chunkedBatch(uid, ids, (b, ref) => b.delete(ref));
+  const set = new Set(ids);
+  writeLocal(readLocal().filter((w) => !set.has(w.id)));
+}

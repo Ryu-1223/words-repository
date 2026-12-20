@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
-import { aiAvailable, deleteWord, generateExample, saveWord } from './store';
+import { aiAvailable, deleteWord, deleteWords, generateExample, moveWords, saveWord } from './store';
 import { findSimilar } from './similar';
 import { canSpeak, speak } from './speech';
 import { effectiveLevel, isDue, stored } from './srs';
 import LevelMeter, { StageSummary } from './LevelMeter';
 import Credits from './Credits';
-import { FolderChips, FolderManager, inFolder, useFolders, type FolderFilter } from './Folders';
+import { FolderChips, FolderManager, FolderSelect, inFolder, useFolders, type FolderFilter } from './Folders';
 import GoalCard from './GoalCard';
 import type { GoalStats, Role, Word } from './types';
 
@@ -28,6 +28,9 @@ export default function WordList({ words, uid, viewer = 'student', goal, showGoa
   const folders = useFolders(uid);
   const [folder, setFolder] = useState<FolderFilter>('all'); // フォルダで絞り込み
   const [manage, setManage] = useState(false); // フォルダ管理シート
+  const [selecting, setSelecting] = useState(false); // 複数選択モード
+  const [picked, setPicked] = useState<Set<string>>(new Set()); // 選んだ単語の ID
+  const [moveTo, setMoveTo] = useState<string | null>(null); // 移動先フォルダ
   const [aiBusy, setAiBusy] = useState(false);
   const [aiError, setAiError] = useState('');
 
@@ -76,6 +79,15 @@ export default function WordList({ words, uid, viewer = 'student', goal, showGoa
       <div className="list-head">
         <h2 className="title">単語帳</h2>
         <span className="muted">{words.length} 語</span>
+        <button
+          className="link small"
+          onClick={() => {
+            setSelecting(!selecting);
+            setPicked(new Set());
+          }}
+        >
+          {selecting ? '選択をやめる' : '選択'}
+        </button>
       </div>
       <FolderChips words={words} folders={folders} value={folder} onChange={setFolder} />
       <div className="list-tools">
@@ -102,15 +114,66 @@ export default function WordList({ words, uid, viewer = 'student', goal, showGoa
           ))}
         </div>
       )}
+      {/* 複数選択の操作バー: フォルダへ移動・削除 */}
+      {selecting && (
+        <div className="select-bar">
+          <div className="select-bar-top">
+            <b>{picked.size} 語を選択中</b>
+            <button
+              className="link small"
+              onClick={() => setPicked(picked.size === shown.length ? new Set() : new Set(shown.map((w) => w.id)))}
+            >
+              {picked.size === shown.length && shown.length > 0 ? 'すべて外す' : `表示中の ${shown.length} 語をすべて選ぶ`}
+            </button>
+          </div>
+          <div className="row">
+            <div className="grow">
+              <FolderSelect uid={uid} folders={folders} value={moveTo} onChange={setMoveTo} />
+            </div>
+            <button
+              className="btn"
+              disabled={picked.size === 0}
+              onClick={() => {
+                void moveWords(uid, [...picked], moveTo);
+                setPicked(new Set());
+              }}
+            >
+              へ移動
+            </button>
+            <button
+              className="btn danger"
+              disabled={picked.size === 0}
+              onClick={() => {
+                if (confirm(`選んだ ${picked.size} 語を単語帳から削除する？`)) {
+                  void deleteWords(uid, [...picked]);
+                  setPicked(new Set());
+                }
+              }}
+            >
+              削除
+            </button>
+          </div>
+        </div>
+      )}
       <ul className="word-list">
         {shown.map((w) => (
           <li key={w.id}>
             <button
+              className={selecting ? (picked.has(w.id) ? 'selectable on' : 'selectable') : ''}
               onClick={() => {
+                if (selecting) {
+                  // 選択モード: タップで選ぶ/外す
+                  const next = new Set(picked);
+                  if (next.has(w.id)) next.delete(w.id);
+                  else next.add(w.id);
+                  setPicked(next);
+                  return;
+                }
                 setOpenId(w.id);
                 setAiError('');
               }}
             >
+              {selecting && <span className="check" aria-hidden>{picked.has(w.id) ? '✓' : ''}</span>}
               <span className="w-word">
                 {w.word}
                 {addedLabel(w) && <span className={w.addedBy === 'teacher' ? 'by teacher' : 'by'}>{addedLabel(w)}</span>}
@@ -123,6 +186,7 @@ export default function WordList({ words, uid, viewer = 'student', goal, showGoa
         ))}
       </ul>
       {shown.length === 0 && <p className="muted">該当する単語は無い</p>}
+
 
       {/* 単語の詳細(下から出るシート) */}
       {open && (
