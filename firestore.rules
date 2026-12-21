@@ -82,6 +82,6 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.teacherUid == me();
     }
 
-    // aiExamples / aiUsage / pinResets などはサーバー(Admin SDK)専用。利用者からは読み書きできない
+    // aiExamples / aiUsage / photoUsage / pinResets などはサーバー(Admin SDK)専用。利用者からは読み書きできない
   }
 }

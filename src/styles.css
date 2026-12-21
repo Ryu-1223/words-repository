@@ -359,3 +359,12 @@ ul { list-style: none; }
 .help-item ul { margin: 0; padding-left: 1.2em; list-style: disc; }
 .help-item li { font-size: 14px; line-height: 1.6; margin: 2px 0; }
 .topbar .help-link { margin-right: 10px; font-size: 14px; }
+
+/* 写真から読み取った語 */
+.photo-pick { border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin: 8px 0 12px; background: var(--card); }
+.photo-pick .chips { max-height: 40vh; overflow-y: auto; margin: 8px 0; }
+.photo-pick .row.end { gap: 8px; }
+.photo-status { margin: 8px 0; }
+.list-head { flex-wrap: wrap; }
+.list-head .link { white-space: nowrap; }
+.photo-pick .btn { white-space: nowrap; }

@@ -333,6 +333,46 @@ export async function generateExample(word: string, meanings: string[]): Promise
   return { en: data.en, ja: data.ja };
 }
 
+// ---------- 写真から英単語を読み取る ----------
+// 写真を長い辺 1600px の JPEG に縮めてから /api/photo に送る(Vercel の受信上限に収め、通信量も減らす)。
+// 写真はサーバーで読み取りに使うだけで、どこにも保存されない
+const PHOTO_MAX_SIDE = 1600;
+async function shrinkPhoto(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, PHOTO_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+  return dataUrl.slice(dataUrl.indexOf(',') + 1); // base64 の部分だけ
+}
+
+export async function readPhotoWords(file: File): Promise<string[]> {
+  const user = auth?.currentUser;
+  if (!user) throw new Error('ログインしていないため写真の読み取りを使えない。');
+  let image: string;
+  try {
+    image = await shrinkPhoto(file);
+  } catch {
+    throw new Error('この写真は開けなかった。別の写真で試してほしい。');
+  }
+  let res: Response;
+  try {
+    res = await fetch('/api/photo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await user.getIdToken()}` },
+      body: JSON.stringify({ image, mime: 'image/jpeg' }),
+    });
+  } catch {
+    throw new Error('通信できなかった。電波の状況を確認してほしい。');
+  }
+  const data = (await res.json().catch(() => ({}))) as { words?: string[]; error?: string };
+  if (!res.ok || !Array.isArray(data.words)) throw new Error(data.error ?? `写真を読み取れなかった。(${res.status})`);
+  return data.words;
+}
+
 // ---------- PIN の再設定(講師 → 担当生徒) ----------
 // サーバー(/api/reset-pin)が新しい PIN を乱数で作って生徒のパスワードを変え、講師の画面にだけ返す
 export async function resetStudentPin(studentUid: string): Promise<{ username: string; pin: string }> {

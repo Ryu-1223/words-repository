@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { examplesFor, lookup, splitMeanings, suggest } from './dict';
 import ExampleField, { type ExampleValue } from './ExampleField';
 import { FolderSelect, useFolders } from './Folders';
-import { saveWord } from './store';
+import { aiAvailable, readPhotoWords, saveWord } from './store';
 import { canSpeak, speak } from './speech';
 import { wordId, type DictEntry, type ExamplePair, type Role, type Word } from './types';
 
@@ -36,6 +36,9 @@ export default function AddWord({ words, uid, addedBy = 'student', editing, onEd
   // まとめて追加: 1行1語で入力した単語を順番に登録する
   const [bulkMode, setBulkMode] = useState(false); // 入力欄をまとめて追加用に切り替える
   const [bulkText, setBulkText] = useState('');
+  // 写真から読み取った語(チェックを外した語はまとめて追加に入れない)
+  const [photo, setPhoto] = useState<{ words: string[] } | 'reading' | { error: string } | null>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
   const [bulk, setBulk] = useState<{ list: string[]; index: number; added: number; skipped: string[] } | null>(null);
   // 登録先フォルダ(編集時は元のフォルダ。新規は直前に選んだフォルダを引き継ぐ)
   const [folderId, setFolderId] = useState<string | null>(editing?.folderId ?? null);
@@ -134,6 +137,23 @@ export default function AddWord({ words, uid, addedBy = 'student', editing, onEd
     setBulkText('');
     setBulkMode(false);
     void openBulk({ list, index: 0, added: 0, skipped });
+  };
+  // 写真を選んだら読み取り、登録済み・重複を除いた語の一覧を出す
+  const onPhoto = async (file: File | undefined) => {
+    if (!file) return;
+    setBulkMode(true);
+    setPhoto('reading');
+    try {
+      const words = await readPhotoWords(file);
+      setPhoto({ words });
+    } catch (e) {
+      setPhoto({ error: e instanceof Error ? e.message : String(e) });
+    }
+  };
+  // チェックした語を、まとめて追加の入力欄に足す
+  const usePhotoWords = (words: string[]) => {
+    setBulkText((t) => [t.trim(), ...words].filter(Boolean).join('\n'));
+    setPhoto(null);
   };
   const bulkParsed = parseBulk(bulkText);
   const bulkLines = bulkParsed.list.length;
@@ -271,10 +291,45 @@ export default function AddWord({ words, uid, addedBy = 'student', editing, onEd
     <section className="panel">
       <div className="list-head">
         <h2 className="title">単語・表現を追加する</h2>
-        <button className="link small" onClick={() => setBulkMode(!bulkMode)}>
-          {bulkMode ? '1語ずつ追加' : 'まとめて追加'}
-        </button>
+        <span className="row">
+          {aiAvailable && uid && (
+            <button className="link small" onClick={() => photoInput.current?.click()}>
+              📷 写真から
+            </button>
+          )}
+          <button className="link small" onClick={() => setBulkMode(!bulkMode)}>
+            {bulkMode ? '1語ずつ追加' : 'まとめて追加'}
+          </button>
+        </span>
+        {/* カメラで撮るか、写真を選ぶ(スマホでは選択肢が出る) */}
+        <input
+          ref={photoInput}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={(e) => {
+            void onPhoto(e.target.files?.[0]);
+            e.target.value = ''; // 同じ写真をもう一度選べるようにする
+          }}
+        />
       </div>
+      {photo === 'reading' && <p className="muted photo-status">写真を読み取り中…（10秒ほどかかる）</p>}
+      {photo && typeof photo === 'object' && 'error' in photo && (
+        <p className="warn-text small photo-status">
+          {photo.error}{' '}
+          <button className="link small" onClick={() => setPhoto(null)}>
+            閉じる
+          </button>
+        </p>
+      )}
+      {photo && typeof photo === 'object' && 'words' in photo && (
+        <PhotoPick
+          words={photo.words}
+          registered={(w) => registered.has(wordId(w))}
+          onCancel={() => setPhoto(null)}
+          onUse={usePhotoWords}
+        />
+      )}
       {saved && <p className="ok-text">{saved}</p>}
       {bulkMode && (
         <>
@@ -343,5 +398,59 @@ export default function AddWord({ words, uid, addedBy = 'student', editing, onEd
       {!trimmed && <p className="muted">入力を始めると、まだ登録していない単語の候補が表示される。熟語や定型表現は手入力で登録できる。</p>}
       </>)}
     </section>
+  );
+}
+
+// 写真から読み取った語の一覧。不要な語のチェックを外してから、まとめて追加に入れる
+function PhotoPick({
+  words,
+  registered,
+  onCancel,
+  onUse,
+}: {
+  words: string[];
+  registered: (w: string) => boolean;
+  onCancel: () => void;
+  onUse: (words: string[]) => void;
+}) {
+  const fresh = words.filter((w) => !registered(w));
+  const done = words.filter(registered);
+  const [off, setOff] = useState<Set<string>>(new Set());
+  const chosen = fresh.filter((w) => !off.has(w));
+  const toggle = (w: string) =>
+    setOff((s) => {
+      const n = new Set(s);
+      if (n.has(w)) n.delete(w);
+      else n.add(w);
+      return n;
+    });
+  return (
+    <div className="photo-pick">
+      {words.length === 0 ? (
+        <p className="muted">英単語を見つけられなかった。単語帳のページが大きく、明るく写るように撮り直してほしい。</p>
+      ) : (
+        <>
+          <p className="small">
+            {words.length} 語を読み取った。要らない語はタップして外す。
+            {done.length > 0 && <span className="muted">（登録済みの {done.length} 語は除いた）</span>}
+          </p>
+          <div className="chips">
+            {fresh.map((w) => (
+              <button key={w} className={off.has(w) ? 'chip' : 'chip on'} onClick={() => toggle(w)}>
+                {w}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <div className="row end">
+        <button className="btn" onClick={onCancel}>
+          やめる
+        </button>
+        <button className="btn primary" disabled={chosen.length === 0} onClick={() => onUse(chosen)}>
+          {chosen.length} 語をまとめて追加に入れる
+        </button>
+      </div>
+    </div>
   );
 }
