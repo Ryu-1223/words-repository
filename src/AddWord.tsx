@@ -38,7 +38,8 @@ export default function AddWord({ words, uid, addedBy = 'student', editing, onEd
   const [bulkText, setBulkText] = useState('');
   // 写真から読み取った語(チェックを外した語はまとめて追加に入れない)
   const [photo, setPhoto] = useState<{ words: string[] } | 'reading' | { error: string } | null>(null);
-  const photoInput = useRef<HTMLInputElement>(null);
+  const photoInput = useRef<HTMLInputElement>(null); // 撮った写真を選ぶ
+  const cameraInput = useRef<HTMLInputElement>(null); // その場でカメラを開いて撮る
   const [bulk, setBulk] = useState<{ list: string[]; index: number; added: number; skipped: string[] } | null>(null);
   // 登録先フォルダ(編集時は元のフォルダ。新規は直前に選んだフォルダを引き継ぐ)
   const [folderId, setFolderId] = useState<string | null>(editing?.folderId ?? null);
@@ -293,15 +294,32 @@ export default function AddWord({ words, uid, addedBy = 'student', editing, onEd
         <h2 className="title">単語・表現を追加する</h2>
         <span className="row">
           {aiAvailable && uid && (
-            <button className="link small" onClick={() => photoInput.current?.click()}>
-              📷 写真から
-            </button>
+            <>
+              <button className="link small" onClick={() => cameraInput.current?.click()}>
+                📷 カメラ
+              </button>
+              <button className="link small" onClick={() => photoInput.current?.click()}>
+                🖼 写真から
+              </button>
+            </>
           )}
           <button className="link small" onClick={() => setBulkMode(!bulkMode)}>
             {bulkMode ? '1語ずつ追加' : 'まとめて追加'}
           </button>
         </span>
-        {/* カメラで撮るか、写真を選ぶ(スマホでは選択肢が出る) */}
+        {/* capture="environment" でスマホの背面カメラをその場で開く(パソコンでは写真を選ぶ画面になる) */}
+        <input
+          ref={cameraInput}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          hidden
+          onChange={(e) => {
+            void onPhoto(e.target.files?.[0]);
+            e.target.value = '';
+          }}
+        />
+        {/* 端末に保存してある写真を選ぶ */}
         <input
           ref={photoInput}
           type="file"
