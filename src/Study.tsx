@@ -1,5 +1,6 @@
+import { effectiveScope, loadPrefs, savePrefs, type Kind } from './studyPrefs';
 import { PushPrompt } from './PushSection';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { saveGoal, saveWord } from './store';
 import { recordSet } from './goal';
 import GoalCard from './GoalCard';
@@ -23,7 +24,6 @@ const SWIPE_THRESHOLD = 90; // これ以上横に動かして離すとスワイ�
 const levelNow = (w: Word) => effectiveLevel(w);
 
 // 出題の種類: おまかせ(期限の来た復習を最大7枚 + 新しい単語を最低3枚。srs.ts の pickDeck) / 今日の復習だけ / 苦手だけ / 新しい単語だけ
-type Kind = 'auto' | 'review' | 'weak' | 'new';
 const KIND_LABEL: Record<Kind, string> = { auto: 'おまかせ', review: '今日の復習だけ', weak: '苦手だけ', new: '新しい単語だけ' };
 const KIND_FILTER: Record<Kind, (w: Word) => boolean> = { auto: () => true, review: (w) => isReview(w), weak: (w) => isWeak(w), new: isNew };
 
@@ -36,8 +36,19 @@ export default function Study({ words, uid, goal, onAdd }: Props) {
   const [openId, setOpenId] = useState<string | null>(null); // 結果から開いた単語の詳細
   const [flipped, setFlipped] = useState(false);
   const folders = useFolders(uid);
-  const [scope, setScope] = useState<FolderFilter>('all'); // 出題範囲(フォルダ)
-  const [kind, setKind] = useState<Kind>('auto');
+  // 出題範囲(フォルダ)と出題の種類は前回の選択を引き継ぐ(src/studyPrefs.ts)
+  const [prefs, setPrefs] = useState(() => loadPrefs(uid));
+  useEffect(() => setPrefs(loadPrefs(uid)), [uid]); // アカウント・生徒が変わったら、その人の前回の選択
+  const update = (p: Partial<typeof prefs>) => {
+    const next = { ...prefs, ...p };
+    setPrefs(next);
+    savePrefs(uid, next);
+  };
+  // 前回のフォルダが削除されていたら「すべての単語」として扱う
+  const scope: FolderFilter = effectiveScope(prefs.scope, folders);
+  const kind: Kind = prefs.kind;
+  const setScope = (v: string) => update({ scope: v });
+  const setKind = (v: Kind) => update({ kind: v });
   const inScope = words.filter((w) => inFolder(w, scope, folders)); // フォルダで絞った単語
   const pool = inScope.filter(KIND_FILTER[kind]);
   const [dx, setDx] = useState(0); // ドラッグ中の横移動量
