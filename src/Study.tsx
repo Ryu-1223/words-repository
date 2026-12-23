@@ -284,7 +284,8 @@ export default function Study({ words, uid, goal, onAdd }: Props) {
           <div className={flipped ? 'card flipped' : 'card'}>
             {/* 表: 英語と発音記号 */}
             <div className="face front">
-              <p className="card-word">{current.word}</p>
+              {/* 長い熟語は文字を小さくして、1語が途中で折り返されないようにする */}
+              <p className={current.word.length > 12 ? 'card-word long' : 'card-word'}>{current.word}</p>
               {current.ipa && <p className="card-ipa">/{current.ipa}/</p>}
               <LevelMeter level={levelNow(current)} />
               <p className="card-hint">タップで答えを見る／自信があればそのまま左右にスワイプ</p>

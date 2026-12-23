@@ -28,10 +28,16 @@ export function cleanWords(raw: unknown[]): string[] {
   const out: string[] = [];
   for (const r of raw) {
     if (typeof r !== 'string') continue;
-    const w = r.trim().replace(/\s+/g, ' ').replace(/^[^A-Za-z]+|[^A-Za-z]+$/g, '');
+    // 曲がった引用符や全角の～を直し、前後の記号を取る(熟語の途中の空白・記号は残す)
+    const w = r
+      .replace(/[\u2018\u2019\u02bc]/g, "'")
+      .replace(/～/g, '~')
+      .replace(/[\u3000\s]+/g, ' ')
+      .trim()
+      .replace(/^[^A-Za-z]+|[^A-Za-z]+$/g, '');
     if (!/^[A-Za-z][A-Za-z '.\-~]{0,59}$/.test(w)) continue;
-    // 文(5語より多い)は単語帳の見出しではないので除く
-    if (w.split(' ').length > 5) continue;
+    // 文(6語より多い)は単語帳の見出しではないので除く(「as a matter of fact」などの熟語は残す)
+    if (w.split(' ').length > 6) continue;
     const key = w.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
@@ -73,7 +79,8 @@ export const PHOTO_PROMPT = [
   'ページに載っている「覚える対象の英単語・英熟語(見出し語)」を、上から順に抜き出してください。',
   '条件:',
   '- 見出し語だけを返す。例文、訳語、発音記号、品詞、ページ番号、説明文は含めない。',
-  '- 熟語は「look up to」のように1つの語句として返す。',
+  '- 熟語は「look up to」「in spite of」のように1つの語句として返す。熟語の一部の語(例: up, of)だけを別に返さない。',
+  "- 熟語の one's / oneself / A / B / ~ などの記号は、載っているとおりに含める(例: make up one's mind, take A for B)。",
   '- 活用形ではなく、載っている形のまま返す。',
   '- 英単語が見当たらなければ空の配列を返す。',
 ].join('\n');

@@ -32,7 +32,7 @@ test('写真の読み取り: ログイン・入力・回数上限・失敗', asy
 });
 
 test('cleanWords: 重複・日本語・長い文を除き、上限で切る', () => {
-  assert.deepEqual(cleanWords(['run', 'RUN', 'run.', 123, 'take part in', 'a b c d e f']), ['run', 'take part in']);
+  assert.deepEqual(cleanWords(['run', 'RUN', 'run.', 123, 'take part in', 'a b c d e f g', 'make up one’s mind', '～ in spite of']), ['run', 'take part in', "make up one's mind", 'in spite of']);
   assert.equal(cleanWords(Array.from({ length: 300 }, (_, i) => 'w' + 'a'.repeat(i % 50) + String.fromCharCode(97 + (i % 26)) + 'x'.repeat(Math.floor(i / 50)))).length, 150);
 });
 

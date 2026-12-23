@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { examplesFor, lookup, splitMeanings, suggest } from './dict';
+import { examplesFor, isPhrase, lookup, splitMeanings, suggest } from './dict';
 import ExampleField, { type ExampleValue } from './ExampleField';
 import { FolderSelect, useFolders } from './Folders';
 import { aiAvailable, readPhotoWords, saveWord } from './store';
 import { canSpeak, speak } from './speech';
-import { wordId, type DictEntry, type ExamplePair, type Role, type Word } from './types';
+import { normalizeTerm, wordId, type DictEntry, type ExamplePair, type Role, type Word } from './types';
+
+// 重複を調べるための鍵: 大文字小文字・空白の数・引用符の違いを無視する
+const termKey = (word: string) => wordId(normalizeTerm(word));
 
 interface Props {
   words: Word[];
@@ -45,8 +48,8 @@ export default function AddWord({ words, uid, addedBy = 'student', editing, onEd
   const [folderId, setFolderId] = useState<string | null>(editing?.folderId ?? null);
 
   // 登録済み単語の索引
-  const registered = useMemo(() => new Map(words.map((w) => [w.id, w])), [words]);
-  const registeredSet = useMemo(() => new Set(words.map((w) => w.word.toLowerCase())), [words]);
+  const registered = useMemo(() => new Map(words.map((w) => [termKey(w.word), w])), [words]);
+  const registeredSet = useMemo(() => new Set(words.map((w) => termKey(w.word))), [words]);
 
   // 編集モード: 既存の内容でフォームを開き、辞書にある意味候補も併せて出す
   useEffect(() => {
@@ -82,7 +85,7 @@ export default function AddWord({ words, uid, addedBy = 'student', editing, onEd
     };
   }, [input, registeredSet]);
 
-  const duplicate = input.trim() ? registered.get(wordId(input)) : undefined;
+  const duplicate = input.trim() ? registered.get(termKey(input)) : undefined;
 
   // 候補を選んだとき: 辞書の情報でフォームを埋める
   const pick = (e: DictEntry) => {
@@ -100,7 +103,7 @@ export default function AddWord({ words, uid, addedBy = 'student', editing, onEd
     });
   };
   // 辞書に無い単語・熟語・表現を手入力で登録する
-  const pickManual = (word = input.trim()) => {
+  const pickManual = (word = normalizeTerm(input)) => {
     setSaved('');
     setDraft({ word, candidates: [], selected: [], ipa: '', kana: '', example: { en: '', ja: '' }, choices: [] });
   };
@@ -124,11 +127,13 @@ export default function AddWord({ words, uid, addedBy = 'student', editing, onEd
     const seen = new Set<string>();
     const list: string[] = [];
     const skipped: string[] = [];
-    for (const line of text.split(/\n|,|、/)) {
-      const w = line.trim().replace(/\s+/g, ' ');
-      if (!w || seen.has(wordId(w))) continue;
-      seen.add(wordId(w));
-      if (registered.has(wordId(w))) skipped.push(w); // 登録済みは飛ばす
+    // 区切りは改行・カンマ・読点・セミコロン。空白では分けない(「look up to」は1つの熟語として扱う)
+    for (const line of text.split(/\n|,|、|;/)) {
+      // 表計算ソフトから貼った「give up<TAB>あきらめる」や「give up あきらめる」は、英語の部分だけを使う
+      const w = normalizeTerm(line.split('\t')[0].replace(/[\u3040-\u30ff\u3400-\u9fff\uff01-\uff5e].*$/, ''));
+      if (!w || seen.has(termKey(w))) continue;
+      seen.add(termKey(w));
+      if (registered.has(termKey(w))) skipped.push(w); // 登録済みは飛ばす
       else list.push(w);
     }
     return { list, skipped };
@@ -179,8 +184,8 @@ export default function AddWord({ words, uid, addedBy = 'student', editing, onEd
     if (!draft || draft.selected.length === 0) return;
     const word: Word = {
       ...(editing ?? {}), // 編集時は学習記録などの項目を引き継ぐ
-      id: editing?.id ?? wordId(draft.word),
-      word: draft.word,
+      id: editing?.id ?? wordId(normalizeTerm(draft.word)),
+      word: normalizeTerm(draft.word),
       meanings: draft.selected,
       ipa: draft.ipa.trim(),
       kana: draft.kana.trim(),
@@ -286,7 +291,7 @@ export default function AddWord({ words, uid, addedBy = 'student', editing, onEd
   }
 
   // ---------- ステップ1: 単語の入力 ----------
-  const trimmed = input.trim();
+  const trimmed = normalizeTerm(input);
   const exactInDict = suggestions.some((s) => s[0].toLowerCase() === trimmed.toLowerCase());
   return (
     <section className="panel">
@@ -343,7 +348,7 @@ export default function AddWord({ words, uid, addedBy = 'student', editing, onEd
       {photo && typeof photo === 'object' && 'words' in photo && (
         <PhotoPick
           words={photo.words}
-          registered={(w) => registered.has(wordId(w))}
+          registered={(w) => registered.has(termKey(w))}
           onCancel={() => setPhoto(null)}
           onUse={usePhotoWords}
         />
@@ -354,7 +359,7 @@ export default function AddWord({ words, uid, addedBy = 'student', editing, onEd
           <textarea
             className="field bulk-input"
             rows={6}
-            placeholder={'1行に1語ずつ入力（例）\nabandon\nlook up to\nvivid'}
+            placeholder={'1行に1つずつ入力（例）\nabandon\nlook up to\nin spite of'}
             value={bulkText}
             autoFocus
             autoCapitalize="none"
@@ -363,7 +368,7 @@ export default function AddWord({ words, uid, addedBy = 'student', editing, onEd
             onChange={(e) => setBulkText(e.target.value)}
           />
           <p className="muted small">
-            入力した順に、意味を選んで登録していく。登録済みの単語は飛ばす。
+            熟語は空白を入れたまま1行に書く。入力した順に、意味を選んで登録していく。登録済みのものは飛ばす。
             {bulkParsed.skipped.length > 0 && `（登録済み: ${bulkParsed.skipped.join(', ')}）`}
           </p>
           <button className="btn primary wide" disabled={bulkLines === 0} onClick={startBulk}>
@@ -374,7 +379,7 @@ export default function AddWord({ words, uid, addedBy = 'student', editing, onEd
       {!bulkMode && (<>
       <input
         className="field big"
-        placeholder="英単語を入力（例: abandon）"
+        placeholder="英単語・熟語を入力（例: give up）"
         value={input}
         autoFocus
         autoCapitalize="none"
@@ -389,7 +394,7 @@ export default function AddWord({ words, uid, addedBy = 'student', editing, onEd
       {duplicate && (
         <div className="warning">
           <p>
-            この単語は「{duplicate.meanings.join('、')}」の意味で登録されています
+            「{duplicate.word}」は「{duplicate.meanings.join('、')}」の意味で登録されています
           </p>
           <button className="btn" onClick={() => onEdit(duplicate)}>
             別の意味を追加・編集する
@@ -401,7 +406,10 @@ export default function AddWord({ words, uid, addedBy = 'student', editing, onEd
         {suggestions.map((s) => (
           <li key={s[0]}>
             <button onClick={() => pick(s)}>
-              <span className="s-word">{s[0]}</span>
+              <span className="s-word">
+                {s[0]}
+                {isPhrase(s[0]) && <span className="kind-tag">熟語</span>}
+              </span>
               <span className="s-mean">{splitMeanings(s[1]).slice(0, 2).join(' / ')}</span>
             </button>
           </li>
@@ -413,7 +421,7 @@ export default function AddWord({ words, uid, addedBy = 'student', editing, onEd
           「{trimmed}」を手入力で登録する
         </button>
       )}
-      {!trimmed && <p className="muted">入力を始めると、まだ登録していない単語の候補が表示される。熟語や定型表現は手入力で登録できる。</p>}
+      {!trimmed && <p className="muted">入力を始めると、まだ登録していない単語・熟語の候補が表示される。熟語は2語目以降（例: spite → in spite of）からでも探せる。辞書に無い表現は手入力で登録できる。</p>}
       </>)}
     </section>
   );

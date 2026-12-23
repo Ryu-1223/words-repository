@@ -7,7 +7,7 @@ import LevelMeter, { StageSummary } from './LevelMeter';
 import Credits from './Credits';
 import { FolderChips, FolderManager, FolderSelect, inFolder, useFolders, type FolderFilter } from './Folders';
 import GoalCard from './GoalCard';
-import type { GoalStats, Role, Word } from './types';
+import { isPhrase, normalizeTerm, type GoalStats, type Role, type Word } from './types';
 
 interface Props {
   words: Word[];
@@ -33,18 +33,22 @@ export default function WordList({ words, uid, viewer = 'student', goal, showGoa
   const [moveTo, setMoveTo] = useState<string | null>(null); // 移動先フォルダ
   const [aiBusy, setAiBusy] = useState(false);
   const [aiError, setAiError] = useState('');
+  const [kind, setKind] = useState<'all' | 'word' | 'phrase'>('all'); // 単語だけ / 熟語だけ
 
   // 新しく登録した順に並べ、英語・日本語のどちらでも絞り込めるようにする
   const shown = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = normalizeTerm(query).toLowerCase();
     return words
       .filter((w) => !q || w.word.toLowerCase().includes(q) || w.meanings.some((m) => m.includes(q)))
       .filter((w) => byFilter === 'all' || (w.addedBy ?? 'student') === byFilter)
       .filter((w) => inFolder(w, folder, folders))
+      .filter((w) => kind === 'all' || (kind === 'phrase') === isPhrase(w.word))
       .sort((a, b) =>
         sort === 'level' ? effectiveLevel(a) - effectiveLevel(b) || b.createdAt - a.createdAt : b.createdAt - a.createdAt,
       );
-  }, [words, query, byFilter, sort, folder, folders]);
+  }, [words, query, byFilter, sort, folder, folders, kind]);
+  // 熟語が1つも無い人には「単語 / 熟語」の切り替えを出さない
+  const phraseCount = words.filter((w) => isPhrase(w.word)).length;
   const teacherCount = words.filter((w) => w.addedBy === 'teacher').length;
   // 追加者の表示: 講師の画面では両方、生徒の画面では講師が追加したものだけ印を付ける
   const addedLabel = (w: Word) =>
@@ -105,6 +109,15 @@ export default function WordList({ words, uid, viewer = 'student', goal, showGoa
           理解度が低い順
         </button>
       </div>
+      {phraseCount > 0 && (
+        <div className="seg small-seg">
+          {(['all', 'word', 'phrase'] as const).map((k) => (
+            <button key={k} className={kind === k ? 'on' : ''} onClick={() => setKind(k)}>
+              {k === 'all' ? `すべて ${words.length}` : k === 'word' ? `単語 ${words.length - phraseCount}` : `熟語 ${phraseCount}`}
+            </button>
+          ))}
+        </div>
+      )}
       {(viewer === 'teacher' || teacherCount > 0) && (
         <div className="seg small-seg">
           {(['all', 'teacher', 'student'] as const).map((f) => (
@@ -176,6 +189,7 @@ export default function WordList({ words, uid, viewer = 'student', goal, showGoa
               {selecting && <span className="check" aria-hidden>{picked.has(w.id) ? '✓' : ''}</span>}
               <span className="w-word">
                 {w.word}
+                {isPhrase(w.word) && <span className="kind-tag">熟語</span>}
                 {addedLabel(w) && <span className={w.addedBy === 'teacher' ? 'by teacher' : 'by'}>{addedLabel(w)}</span>}
                 {folder === 'all' && folderName(w) && <span className="folder-badge">{folderName(w)}</span>}
               </span>
@@ -297,7 +311,7 @@ export default function WordList({ words, uid, viewer = 'student', goal, showGoa
         </div>
       )}
       <p className="credit footer">
-        辞書: EJDict (CC0) / 発音: ipa-dict (MIT) / 例文: Tatoeba (CC BY 2.0 FR)・WordNet・AI (Gemini)
+        辞書: EJDict (CC0)・日本語 WordNet / 発音: ipa-dict (MIT) / 例文: Tatoeba (CC BY 2.0 FR)・WordNet・AI (Gemini)
         <br />
         <button className="link" onClick={() => setShowCredits(true)}>
           クレジットとライセンスを見る

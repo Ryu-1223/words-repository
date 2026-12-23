@@ -4,6 +4,8 @@
 //   ipa-dict.txt       : https://raw.githubusercontent.com/open-dict-data/ipa-dict/master/LICENSE
 //   FrequencyWords.txt : https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/LICENSE
 //   wordnet-data.noun  : npm パッケージ wordnet-db 3.1.14 の dict/data.noun (冒頭29行が WordNet 3.1 のライセンス)
+//   wordnet30-LICENSE.txt : WordNet 3.0 の LICENSE (nltk_data の corpora/wordnet.zip 内)
+//   jwn-LICENSE.txt    : https://raw.githubusercontent.com/omwn/omw-data/main/wns/jpn/LICENSE (日本語 WordNet)
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -54,6 +56,22 @@ const items = [
     license: 'WordNet License',
     licenseUrl: 'https://wordnet.princeton.edu/license-and-commercial-use',
     text: wordnet,
+  },
+  {
+    name: 'WordNet 3.0',
+    use: '熟語の見出しと語義の並び(日本語 WordNet と対応させるための索引)',
+    url: 'https://wordnet.princeton.edu/',
+    license: 'WordNet License',
+    licenseUrl: 'https://wordnet.princeton.edu/license-and-commercial-use',
+    text: read('wordnet30-LICENSE.txt').split('\n').map((l) => l.trimEnd()).join('\n'),
+  },
+  {
+    name: '日本語 WordNet',
+    use: '熟語の意味(定番熟語以外の熟語の訳語)。Open Multilingual Wordnet 版を使用',
+    url: 'https://github.com/omwn/omw-data/tree/main/wns/jpn',
+    license: 'Japanese WordNet License (NICT)',
+    licenseUrl: 'https://github.com/omwn/omw-data/blob/main/wns/jpn/LICENSE',
+    text: read('jwn-LICENSE.txt').split('\n').map((l) => l.trimEnd()).join('\n'),
   },
   {
     name: 'Google Gemini API',

@@ -8,6 +8,12 @@
 //   wn/package/dict/      : WordNet 3.x (WordNet License) npm パッケージ wordnet-db を展開したもの
 //   tatoeba/pairs.tsv     : Tatoeba (CC BY 2.0 FR) の英日対訳。1行 = "英文<TAB>和文"
 //                           https://downloads.tatoeba.org/exports/ の eng/jpn の文と links から作る
+//   jwn/wn-data-jpn.tab   : 日本語 WordNet (NICT, Japanese WordNet License) の Open Multilingual Wordnet 版
+//                           https://github.com/omwn/omw-data の wns/jpn/wn-data-jpn.tab (無い場合は熟語の補完を省く)
+//   jwn/index.verb, index.adv, index.adj : WordNet 3.0 (WordNet License) の索引。日本語 WordNet が 3.0 の番号を使うため
+//                           wordnet-db(3.1)とは別に置く。nltk_data の corpora/wordnet.zip に入っている
+// リポジトリ内のデータ:
+//   data/phrases-core.tsv : 大学受験までの定番熟語と意味(このアプリのために作成)。辞書の熟語より優先する
 //
 // 出力: public/dict/<頭文字>.json
 //   各要素 = [単語, 意味(" / "区切り), 発音記号, カタカナ読み, 例文(WordNet・英文のみ), 頻度順位(0=不明)]
@@ -203,6 +209,93 @@ for (const c of 'abcdefghijklmnopqrstuvwxyz') {
   }
 }
 
+// ---------- 熟語 ----------
+// EJDict には「give up」「look forward to」のような句動詞・成句の見出しがほとんど無いため、
+//   1. data/phrases-core.tsv の定番熟語(意味つき)
+//   2. WordNet の複数語の見出し(動詞・副詞・形容詞)に、日本語 WordNet の訳語を付けたもの
+// を足す。2 は Tatoeba の英文に1回以上出てくるもの(よく使われるもの)だけ残す(後で判定)
+const ownIpa = (phrase) => {
+  const parts = phrase.toLowerCase().split(' ').map((t) => ipa.get(t));
+  return parts.every(Boolean) ? parts.join(' ') : '';
+};
+const ownKana = (phrase) => {
+  const parts = phrase.toLowerCase().split(' ').map((t) => ipa.get(t));
+  return parts.every(Boolean) ? parts.map(toKana).join(' ') : '';
+};
+const phraseEntry = (phrase, meaning) => {
+  const p = ownIpa(phrase);
+  return [phrase, meaning, p, p ? ownKana(phrase) : '', example.get(phrase.toLowerCase()) ?? '', 0];
+};
+const addEntry = (entry) => {
+  const key = entry[0][0].toLowerCase();
+  if (!buckets.has(key)) buckets.set(key, []);
+  buckets.get(key).push(entry);
+  total++;
+};
+const existing = new Set();
+for (const entries of buckets.values()) for (const e of entries) existing.add(e[0].toLowerCase());
+
+// 1. 定番熟語(既にある見出しは意味を置き換える)
+const coreRank = new Map(); // 熟語(小文字) → 定番熟語の並び順
+const coreLines = fs
+  .readFileSync(path.resolve('data/phrases-core.tsv'), 'utf8')
+  .split('\n')
+  .filter((l) => l.trim() && !l.startsWith('#'));
+for (const line of coreLines) {
+  const [phrase, meaning] = line.split('\t').map((x) => x.trim());
+  if (!phrase || !meaning) continue;
+  const lower = phrase.toLowerCase();
+  coreRank.set(lower, coreRank.size);
+  const entries = buckets.get(lower[0]) ?? [];
+  const i = entries.findIndex((e) => e[0].toLowerCase() === lower);
+  if (i >= 0) entries[i][1] = meaning;
+  else addEntry(phraseEntry(phrase, meaning));
+  existing.add(lower);
+}
+
+// 2. WordNet の複数語の見出し + 日本語 WordNet
+const wnPhrases = new Set(); // 後で Tatoeba に出てくるかで絞る
+const jwnFile = path.join(SRC, 'jwn/wn-data-jpn.tab');
+if (fs.existsSync(jwnFile)) {
+  const jpn = new Map(); // "08桁-品詞" → 日本語の見出し
+  for (const line of fs.readFileSync(jwnFile, 'utf8').split('\n')) {
+    const [id, kind, lemma] = line.split('\t');
+    if (kind !== 'jpn:lemma' || !lemma) continue;
+    if (!jpn.has(id)) jpn.set(id, []);
+    jpn.get(id).push(lemma.trim().replace(/_/g, ' '));
+  }
+  const TAG = { verb: ['v', '《動》'], adv: ['r', '《副》'], adj: ['a', '《形》'] };
+  for (const [pos, [p, tag]] of Object.entries(TAG)) {
+    for (const line of fs.readFileSync(path.join(SRC, 'jwn', `index.${pos}`), 'utf8').split('\n')) {
+      if (!line || line.startsWith(' ')) continue;
+      const f = line.trim().split(' ');
+      const lemma = f[0];
+      if (!lemma.includes('_') || !/^[a-z]+(?:_[a-z]+)+$/.test(lemma)) continue;
+      const phrase = lemma.replace(/_/g, ' ');
+      if (existing.has(phrase)) continue;
+      const synsetCount = Number(f[2]);
+      const offsets = f.slice(-synsetCount);
+      // 意味の順(よく使う順)に最大4つの語義、それぞれ訳語を最大3つ
+      const seen = new Set();
+      const senses = [];
+      for (const off of offsets) {
+        const words = (jpn.get(`${off}-${p}`) ?? []).filter((w) => !seen.has(w)).slice(0, 3);
+        words.forEach((w) => seen.add(w));
+        // 日本語 WordNet の「公開+する」のような活用の印は取り除く
+        if (words.length) senses.push(tag + words.map((w) => w.replace(/\+/g, '')).join(','));
+        if (senses.length >= 4) break;
+      }
+      if (!senses.length) continue;
+      addEntry(phraseEntry(phrase, senses.join(' / ')));
+      existing.add(phrase);
+      wnPhrases.add(phrase);
+    }
+  }
+  console.log(`WordNet の熟語候補: ${wnPhrases.size}`);
+} else {
+  console.log('jwn/wn-data-jpn.tab が無いため WordNet の熟語は足さない');
+}
+
 // ---------- Tatoeba の英日対訳例文 ----------
 // 見出し語ごとに「短く、他に難しい単語を含まない」例文を最大3件選ぶ
 const MAX_EXAMPLES = 3;
@@ -228,16 +321,44 @@ if (fs.existsSync(pairsFile)) {
   }
   const difficulty = (pair, skip) =>
     Math.max(0, ...pair.toks.filter((t) => !skip.has(t)).map((t) => rank.get(t) ?? 60000));
+  // 熟語でよく使う動詞の不規則変化
+  const IRREGULAR = {
+    be: ['am', 'is', 'are', 'was', 'were', 'been', 'being'], have: ['has', 'had', 'having'], do: ['does', 'did', 'done', 'doing'],
+    go: ['goes', 'went', 'gone', 'going'], get: ['gets', 'got', 'gotten', 'getting'], give: ['gives', 'gave', 'given', 'giving'],
+    take: ['takes', 'took', 'taken', 'taking'], make: ['makes', 'made', 'making'], come: ['comes', 'came', 'coming'],
+    put: ['puts', 'putting'], run: ['runs', 'ran', 'running'], set: ['sets', 'setting'], bring: ['brings', 'brought', 'bringing'],
+    keep: ['keeps', 'kept', 'keeping'], hold: ['holds', 'held', 'holding'], break: ['breaks', 'broke', 'broken', 'breaking'],
+    find: ['finds', 'found', 'finding'], think: ['thinks', 'thought', 'thinking'], catch: ['catches', 'caught', 'catching'],
+    fall: ['falls', 'fell', 'fallen', 'falling'], stand: ['stands', 'stood', 'standing'], see: ['sees', 'saw', 'seen', 'seeing'],
+    hear: ['hears', 'heard', 'hearing'], pay: ['pays', 'paid', 'paying'], say: ['says', 'said', 'saying'], tell: ['tells', 'told', 'telling'],
+    leave: ['leaves', 'left', 'leaving'], let: ['lets', 'letting'], cut: ['cuts', 'cutting'], grow: ['grows', 'grew', 'grown', 'growing'],
+    show: ['shows', 'showed', 'shown', 'showing'], throw: ['throws', 'threw', 'thrown', 'throwing'], die: ['dies', 'died', 'dying'],
+    lie: ['lies', 'lay', 'lain', 'lying'], write: ['writes', 'wrote', 'written', 'writing'], hand: ['hands', 'handed', 'handing'],
+    feel: ['feels', 'felt', 'feeling'], deal: ['deals', 'dealt', 'dealing'], mean: ['means', 'meant', 'meaning'],
+  };
   // 規則変化だけを考えた活用形 (短い単語は誤一致が多いので原形のみ)
   const forms = (w) => {
+    if (Object.hasOwn(IRREGULAR, w)) return [w, ...IRREGULAR[w]];
     if (w.length < 4) return [w];
     const f = [w, w + 's', w + 'es', w + 'ed', w + 'd', w + 'ing', w + w.at(-1) + 'ed', w + w.at(-1) + 'ing'];
     if (w.endsWith('y')) f.push(w.slice(0, -1) + 'ies', w.slice(0, -1) + 'ied');
     if (w.endsWith('e')) f.push(w.slice(0, -1) + 'ing');
     return f;
   };
+  var phraseCount = new Map(); // 熟語 → Tatoeba の英文に出てくる回数
   const allWords = new Set();
   for (const entries of buckets.values()) for (const e of entries) allWords.add(e[0].toLowerCase());
+  // 熟語の one's / oneself / A / B は、実際の文ではいろいろな語に置き換わる
+  const SLOT = {
+    "one's": "(?:my|your|his|her|its|our|their|one's|[a-z]+'s)",
+    oneself: '(?:myself|yourself|himself|herself|itself|ourselves|yourselves|themselves|oneself)',
+    a: "(?:[a-z']+ ){0,2}[a-z']+",
+    b: "(?:[a-z']+ ){0,2}[a-z']+",
+  };
+  const placeholder = (w, x, i) => (x === "one's" || x === 'oneself' ? true : (x === 'a' || x === 'b') && slotted.has(w) && i > 0);
+  const slotted = new Set(); // A / B を含む熟語(辞書の見出しは大文字のまま)
+  for (const entries of buckets.values()) for (const e of entries) if (/ [AB](?: |$)/.test(e[0])) slotted.add(e[0].toLowerCase());
+  const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   for (const w of allWords) {
     const parts = w.split(/\s+/);
     if (!parts.every((x) => /^[a-z]+(?:'[a-z]+)?$/.test(x))) continue;
@@ -250,11 +371,15 @@ if (fs.existsSync(pairsFile)) {
     } else {
       // 熟語: 最後の語以外は原形のまま連続して現れる文を探す(最初の語は活用を許す)
       const first = forms(parts[0]);
-      const rest = parts.slice(1).join(' ');
+      const rest = parts
+        .slice(1)
+        .map((x, i) => (placeholder(w, x, i + 1) ? SLOT[x] : esc(x)))
+        .join(' ');
       skip = new Set([...first, ...parts]);
       const re = new RegExp(`\\b(?:${first.join('|')}) ${rest}\\b`, 'i');
       cand = [...new Set(first.flatMap((f) => byToken.get(f) ?? []))].filter((i) => re.test(pairs[i].en));
     }
+    if (parts.length > 1) phraseCount.set(w, cand.length);
     if (!cand.length) continue;
     const best = cand
       .map((i) => ({ p: pairs[i], d: difficulty(pairs[i], skip) }))
@@ -279,6 +404,32 @@ if (fs.existsSync(pairsFile)) {
   console.log('tatoeba/pairs.tsv が無いため Tatoeba 例文は出力しない');
 }
 
+// ---------- 熟語の並び順(候補の出る順) ----------
+//   定番熟語: 2000 + 並び順(よく使う単語と同じくらい上に出す)
+//   その他の熟語: Tatoeba に出てくる回数が多い順に 25000 から。WordNet の熟語で1回も出てこないものは除く
+{
+  const counts = typeof phraseCount === 'undefined' ? new Map() : phraseCount;
+  const others = [...counts.entries()].filter(([w, n]) => n > 0 && !coreRank.has(w)).sort((a, b) => b[1] - a[1]);
+  const otherRank = new Map(others.map(([w], i) => [w, 25000 + i]));
+  let dropped = 0;
+  for (const [key, entries] of buckets) {
+    const kept = entries.filter((e) => {
+      const lower = e[0].toLowerCase();
+      if (!lower.includes(' ')) return true;
+      if (coreRank.has(lower)) e[5] = 2000 + coreRank.get(lower);
+      // 大文字で始まる見出し(「A level」「Academy Award」などの固有名詞)は、文中の偶然の一致で数えてしまうので順位を付けない
+      else if (otherRank.has(lower) && !/^[A-Z]/.test(e[0])) e[5] = otherRank.get(lower);
+      if (wnPhrases.has(lower) && !(counts.get(lower) > 0)) {
+        dropped++;
+        return false;
+      }
+      return true;
+    });
+    buckets.set(key, kept);
+  }
+  console.log(`熟語: 定番 ${coreRank.size} / Tatoeba に出る熟語 ${others.length} / 使われない WordNet の熟語を除外 ${dropped}`);
+}
+
 for (const [key, entries] of buckets) {
   // 大文字小文字違いの重複(例: May / may)は両方残すが、完全一致の重複は除く
   const seen = new Set();
@@ -287,8 +438,20 @@ for (const [key, entries] of buckets) {
 }
 console.log(`辞書を出力: ${total} 語 → ${OUT}`);
 
+// ---------- 熟語の索引 ----------
+// 「spite」と打ったときに「in spite of」も出せるよう、よく使う熟語(定番 + Tatoeba に出るもの)の一覧を別に出す
+// 各要素 = [熟語, 頻度順位]
+{
+  const list = [];
+  for (const entries of buckets.values())
+    for (const e of entries) if (e[0].includes(' ') && e[5] > 0) list.push([e[0], e[5]]);
+  list.sort((a, b) => a[1] - b[1]);
+  fs.writeFileSync(path.join(OUT, 'phrases.json'), JSON.stringify(list));
+  console.log(`熟語の索引: ${list.length} 件`);
+}
+
 // 動作確認用にいくつか表示
-for (const w of ['abandon', 'think', 'beautiful', 'question', 'computer', 'world', 'through', 'usually', 'campus', 'sorry', 'look forward to', 'vague']) {
+for (const w of ['abandon', 'think', 'beautiful', 'question', 'computer', 'world', 'through', 'usually', 'campus', 'sorry', 'look forward to', 'vague', 'give up', 'in spite of', 'carry out']) {
   const p = ipa.get(w);
   console.log(w, p, p && toKana(p), '|', example.get(w), '|', JSON.stringify(tatoeba.get(w)?.slice(0, 2)));
 }

@@ -70,6 +70,20 @@ export type ExamplePair = [string, string];
 export type DictEntry = [string, string, string, string, string, number];
 
 // 単語 → ID。大文字小文字と余分な空白の違いを無視し、Firestore の ID に使えない "/" を置換する
+// 入力された英単語・熟語の表記をそろえる: 前後と連続する空白、全角空白、曲がった引用符(’)、全角の～
+export function normalizeTerm(word: string): string {
+  return word
+    .replace(/[\u2018\u2019\u02bc]/g, "'")
+    .replace(/[\u3000\s]+/g, ' ')
+    .replace(/～/g, '~')
+    .trim();
+}
+
+// 熟語(空白を含む見出し)かどうか
+export function isPhrase(word: string): boolean {
+  return normalizeTerm(word).includes(' ');
+}
+
 export function wordId(word: string): string {
   return word.trim().toLowerCase().replace(/\s+/g, ' ').replace(/\//g, '／');
 }
