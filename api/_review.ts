@@ -31,7 +31,7 @@ export function jstKey(now = new Date()): string {
   return new Date(now.getTime() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 }
 
-// 通知の文面。送らない場合は null(復習が無い、または今日すでに1セット学習した)
+// 通知の文面。送らない場合は null(復習が無い、または今日すでに目標を達成した)
 export function reminder(review: number, goal: GoalLike | undefined, now = new Date()): { title: string; body: string } | null {
   if (review <= 0) return null;
   const today = jstKey(now);
@@ -40,6 +40,6 @@ export function reminder(review: number, goal: GoalLike | undefined, now = new D
   const streak = goal?.lastDay === yesterday ? (goal.streak ?? 0) : 0;
   return {
     title: `今日の復習が ${review} 語ある`,
-    body: streak > 0 ? `1セット学習して ${streak + 1} 日連続にしよう 🔥` : '1セット(10枚)だけでも学習しよう',
+    body: streak > 0 ? `今日の目標を達成して ${streak + 1} 日連続にしよう 🔥` : '1セット(5枚)だけでも学習しよう',
   };
 }

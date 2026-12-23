@@ -39,10 +39,11 @@ export interface Profile {
 
 // 毎日の目標の記録。日付は 'YYYY-MM-DD'(端末の現地時刻)
 export interface GoalStats {
-  lastDay: string; // 最後に目標(1セット完了)を達成した日
+  lastDay: string; // 最後に目標(1日 DAILY_SETS セット完了)を達成した日
   streak: number; // その日までの連続達成日数
   totalDays: number; // 累計達成日数
-  todaySets: number; // lastDay に完了したセット数
+  todaySets: number; // setsDay に完了したセット数
+  setsDay?: string; // todaySets を数えている日(無い古いデータは lastDay)
 }
 
 export interface Invite {

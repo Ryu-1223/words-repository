@@ -51,11 +51,11 @@ export function isDue(w: Word, now = Date.now()): boolean {
 
 // 出題する単語を選ぶ。
 //   1. 期限が来た復習(学習済み)を、理解度が低い順・期限が古い順に最大 size - minNew 枚
-//   2. 未学習の単語を登録が古い順に、残りの枠へ(未学習があれば最低 minNew 枚)
+//   2. 未学習の単語を登録が古い順に、残りの枠へ(未学習があれば最低 minNew 枚 = 枚数の3割を切り上げ。5枚なら2枚)
 //   3. まだ枠が余れば、残りの復習 → 残りの未学習 → 期限前の単語(理解度が低い順)で埋める
 // 未学習が大量にあっても今日の復習が後回しにならず、復習が溜まっていても新しい単語が少しずつ入る。
 // 出題順はシャッフルする
-export function pickDeck(words: Word[], size: number, now = Date.now(), rand = Math.random, minNew = 3): Word[] {
+export function pickDeck(words: Word[], size: number, now = Date.now(), rand = Math.random, minNew = Math.ceil(size * 0.3)): Word[] {
   const byLevel = (a: Word, b: Word) =>
     effectiveLevel(a, now) - effectiveLevel(b, now) || stored(a).dueAt - stored(b).dueAt;
   const reviews = words.filter((w) => isReview(w, now)).sort(byLevel);

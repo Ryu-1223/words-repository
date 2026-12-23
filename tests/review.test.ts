@@ -25,8 +25,8 @@ test('通知の文面', () => {
   assert.equal(jstKey(now), '2026-12-20');
   assert.equal(reminder(0, undefined, now), null);
   assert.equal(reminder(3, { lastDay: '2026-12-20', streak: 2 }, now), null); // 今日は達成済み
-  assert.deepEqual(reminder(3, { lastDay: '2026-12-19', streak: 2 }, now), { title: '今日の復習が 3 語ある', body: '1セット学習して 3 日連続にしよう 🔥' });
-  assert.equal(reminder(3, { lastDay: '2026-12-10', streak: 5 }, now)?.body, '1セット(10枚)だけでも学習しよう');
+  assert.deepEqual(reminder(3, { lastDay: '2026-12-19', streak: 2 }, now), { title: '今日の復習が 3 語ある', body: '今日の目標を達成して 3 日連続にしよう 🔥' });
+  assert.equal(reminder(3, { lastDay: '2026-12-10', streak: 5 }, now)?.body, '1セット(5枚)だけでも学習しよう');
   // 日本時間の日付: UTC 16:00 は翌日
   assert.equal(jstKey(new Date('2026-12-20T16:00:00Z')), '2026-12-21');
 });

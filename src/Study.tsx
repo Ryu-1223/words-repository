@@ -18,12 +18,12 @@ interface Props {
   onAdd: () => void;
 }
 
-const DECK_SIZE = 10; // 1区切りの枚数
+const DECK_SIZE = 5; // 1区切りの枚数
 const SWIPE_THRESHOLD = 90; // これ以上横に動かして離すとスワイプ確定 (px)
 // 忘却を反映した現在のレベル
 const levelNow = (w: Word) => effectiveLevel(w);
 
-// 出題の種類: おまかせ(期限の来た復習を最大7枚 + 新しい単語を最低3枚。srs.ts の pickDeck) / 今日の復習だけ / 苦手だけ / 新しい単語だけ
+// 出題の種類: おまかせ(5枚のうち期限の来た復習を最大3枚 + 新しい単語を最低2枚。srs.ts の pickDeck) / 今日の復習だけ / 苦手だけ / 新しい単語だけ
 const KIND_LABEL: Record<Kind, string> = { auto: 'おまかせ', review: '今日の復習だけ', weak: '苦手だけ', new: '新しい単語だけ' };
 const KIND_FILTER: Record<Kind, (w: Word) => boolean> = { auto: () => true, review: (w) => isReview(w), weak: (w) => isWeak(w), new: isNew };
 
@@ -108,7 +108,7 @@ export default function Study({ words, uid, goal, onAdd }: Props) {
           dueAt: next.dueAt,
         });
         setQueue(queue.slice(1));
-        if (queue.length === 1) void saveGoal(uid, recordSet(goal)); // 全カード完了 = 1セット達成
+        if (queue.length === 1) void saveGoal(uid, recordSet(goal)); // 全カード完了 = 1セット(1日の目標は goal.ts の DAILY_SETS セット)
       } else {
         setMissed(new Set(missed).add(current.id));
         setQueue([...queue.slice(1), current]);

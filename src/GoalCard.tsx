@@ -1,4 +1,4 @@
-import { goalView } from './goal';
+import { DAILY_SETS, goalView } from './goal';
 import { isNew, isReview, lastStudied, weakest, effectiveLevel } from './srs';
 import LevelMeter from './LevelMeter';
 import type { GoalStats, Word } from './types';
@@ -14,7 +14,11 @@ export default function GoalCard({ goal, compact = false }: { goal: GoalStats | 
         </span>
         <b>{g.streak}</b> 日連続
       </div>
-      <div className="goal-today">{g.doneToday ? `今日の目標 達成 ✓（${g.todaySets} セット）` : '今日の目標: 1セット学習する'}</div>
+      <div className="goal-today">{g.doneToday
+          ? `今日の目標 達成 ✓（${g.todaySets} セット）`
+          : g.todaySets > 0
+            ? `今日の目標: あと ${g.left} セット（${g.todaySets} / ${DAILY_SETS}）`
+            : `今日の目標: ${DAILY_SETS} セット学習する`}</div>
       <div className="goal-total muted">累計 {g.totalDays} 日</div>
     </div>
   );
@@ -54,7 +58,7 @@ export function StudentStats({ words, goal }: { words: Word[]; goal: GoalStats |
         </div>
         <div>
           <span className="muted">今日の目標</span>
-          <b>{g.doneToday ? `達成（${g.todaySets}）` : '未達成'}</b>
+          <b>{g.doneToday ? `達成（${g.todaySets}）` : `未達成（${g.todaySets} / ${DAILY_SETS}）`}</b>
         </div>
         <div>
           <span className="muted">復習待ち</span>

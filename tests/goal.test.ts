@@ -6,21 +6,32 @@ import type { Word } from '../src/types.ts';
 
 const d = (s: string) => new Date(s + 'T12:00:00');
 
-test('連続学習日数', () => {
+test('連続学習日数(1日2セットで達成)', () => {
+  // 1セット目: まだ達成していない
   let g = recordSet(undefined, d('2026-12-01'));
-  assert.deepEqual(g, { lastDay: '2026-12-01', streak: 1, totalDays: 1, todaySets: 1 });
+  assert.deepEqual(g, { lastDay: '', streak: 0, totalDays: 0, todaySets: 1, setsDay: '2026-12-01' });
+  assert.deepEqual(goalView(g, d('2026-12-01')), { doneToday: false, streak: 0, totalDays: 0, todaySets: 1, left: 1 });
+  // 2セット目で達成、3セット目は数だけ増える
   g = recordSet(g, d('2026-12-01'));
-  assert.equal(g.todaySets, 2);
-  assert.equal(g.streak, 1);
+  assert.deepEqual([g.lastDay, g.streak, g.totalDays, g.todaySets], ['2026-12-01', 1, 1, 2]);
+  g = recordSet(g, d('2026-12-01'));
+  assert.deepEqual([g.streak, g.totalDays, g.todaySets], [1, 1, 3]);
+  // 翌日: 1セットでは連続は増えないが、途切れてもいない
   g = recordSet(g, d('2026-12-02'));
-  assert.deepEqual([g.streak, g.totalDays, g.todaySets], [2, 2, 1]);
+  assert.deepEqual([g.streak, g.totalDays, g.todaySets], [1, 1, 1]);
+  assert.deepEqual(goalView(g, d('2026-12-02')), { doneToday: false, streak: 1, totalDays: 1, todaySets: 1, left: 1 });
+  g = recordSet(g, d('2026-12-02'));
+  assert.deepEqual([g.streak, g.totalDays], [2, 2]);
   // 昨日まで続いていれば今日まだでも途切れていない、2日空くと 0
-  assert.deepEqual(goalView(g, d('2026-12-03')), { doneToday: false, streak: 2, totalDays: 2, todaySets: 0 });
+  assert.deepEqual(goalView(g, d('2026-12-03')), { doneToday: false, streak: 2, totalDays: 2, todaySets: 0, left: 2 });
   assert.equal(goalView(g, d('2026-12-04')).streak, 0);
-  g = recordSet(g, d('2026-12-05'));
+  g = recordSet(recordSet(g, d('2026-12-05')), d('2026-12-05'));
   assert.deepEqual([g.streak, g.totalDays], [1, 3]);
   // 月またぎ
-  assert.equal(recordSet({ lastDay: '2026-11-30', streak: 4, totalDays: 9, todaySets: 1 }, d('2026-12-01')).streak, 5);
+  const nov = { lastDay: '2026-11-30', streak: 4, totalDays: 9, todaySets: 2 };
+  assert.equal(recordSet(recordSet(nov, d('2026-12-01')), d('2026-12-01')).streak, 5);
+  // 以前の形式(1セットで達成していた日)は、その日は達成のまま
+  assert.equal(goalView({ lastDay: '2026-12-10', streak: 3, totalDays: 5, todaySets: 1 }, d('2026-12-10')).doneToday, true);
 });
 
 test('単語の分類', () => {
