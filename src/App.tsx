@@ -9,6 +9,7 @@ import WordList from './WordList';
 import Study from './Study';
 import { isReview } from './srs';
 import Help from './Help';
+import { SwitchLink, useOtherAccount } from './AccountSwitch';
 
 type Tab = 'list' | 'add' | 'study';
 
@@ -24,6 +25,7 @@ export default function App() {
   const [accountOpen, setAccountOpen] = useState(false); // 「アカウント」シート
   const [helpOpen, setHelpOpen] = useState(false); // 使い方
   const [profile, setProfile] = useState<Profile | null>(null); // 役割(講師・生徒)と表示名
+  const other = useOtherAccount(); // 講師と生徒の両方のアカウントを使っている人の、もう1つのアカウント
   const [, setTick] = useState(0); // 登録後に isAnonymous の表示を更新するため
 
   // ログイン状態の監視(未ログインなら自動で匿名ログインされる)
@@ -100,6 +102,7 @@ export default function App() {
       <header className="topbar">
         <h1 className="brand small">マイ単語帳</h1>
         <span className="account">
+        <SwitchLink other={other} />
         <button className="link help-link" onClick={() => setHelpOpen(true)}>
           使い方
         </button>
@@ -135,6 +138,7 @@ export default function App() {
           user={user}
           profile={profile}
           words={words}
+          other={other}
           onClose={() => {
             setAccountOpen(false);
             setTick((t) => t + 1);

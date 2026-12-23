@@ -10,6 +10,8 @@ import {
   signInAnonymously,
   signInWithEmailAndPassword,
   signOut,
+  updateCurrentUser,
+  type Auth,
   type User,
 } from 'firebase/auth';
 import {
@@ -28,6 +30,10 @@ import {
   Timestamp,
   where,
   writeBatch,
+  type DocumentReference,
+  type DocumentSnapshot,
+  type Query,
+  type QuerySnapshot,
 } from 'firebase/firestore';
 import type { Folder, GoalStats, Invite, Profile, Role, StudentLink, TeacherLink, Word } from './types';
 
@@ -47,6 +53,10 @@ export const firebaseEnabled = Boolean(config.apiKey && config.projectId);
 const app = firebaseEnabled ? initializeApp(config) : null;
 export const firebaseApp = app; // 通知(src/push.ts)で使う
 const auth = app ? getAuth(app) : null;
+// 講師と生徒の両方のアカウントを持つ人のために、この端末で使っている「もう1つのアカウント」の
+// ログイン状態を、別の Firebase アプリに入れて残しておく(Firebase がブラウザに保存するのは
+// ログイン状態のトークンだけで、パスワードや PIN は保存しない)。切り替えは2つのログイン状態の入れ替え
+const otherAuth: Auth | null = app ? getAuth(initializeApp(config, 'tangocho-other-account')) : null;
 // オフラインでも読み書きでき、復帰時に自動で同期されるようにローカルキャッシュを有効化
 const db = app
   ? initializeFirestore(app, {
@@ -58,7 +68,39 @@ const db = app
 // 開発・テスト用: VITE_USE_EMULATOR=1 なら手元の Firebase エミュレータに接続する
 if (auth && db && env.VITE_USE_EMULATOR === '1') {
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  if (otherAuth) connectAuthEmulator(otherAuth, 'http://127.0.0.1:9099', { disableWarnings: true });
   connectFirestoreEmulator(db, '127.0.0.1', 8080);
+}
+
+// Firestore の購読。ログイン中のアカウントを切り替えた直後は、Firestore がまだ前のアカウントの
+// ログイン状態で問い合わせて権限エラーになり購読が止まることがあるため、権限エラーなら少し待って数回やり直す
+function liveSnapshot<T>(target: Query<T>, next: (snap: QuerySnapshot<T>) => void, onError?: (e: unknown) => void): () => void;
+function liveSnapshot<T>(target: DocumentReference<T>, next: (snap: DocumentSnapshot<T>) => void, onError?: (e: unknown) => void): () => void;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function liveSnapshot(target: any, next: (snap: any) => void, onError?: (e: unknown) => void): () => void {
+  let unsub = () => {};
+  let stopped = false;
+  let tries = 0;
+  const start = () => {
+    unsub = onSnapshot(
+      target,
+      (snap: unknown) => {
+        tries = 0;
+        next(snap);
+      },
+      (e: { code?: string }) => {
+        if (!stopped && e.code === 'permission-denied' && tries < 4) {
+          tries++;
+          setTimeout(() => !stopped && start(), 300 * tries);
+        } else onError?.(e);
+      },
+    );
+  };
+  start();
+  return () => {
+    stopped = true;
+    unsub();
+  };
 }
 
 // ---------- 認証 ----------
@@ -74,9 +116,15 @@ export function watchUser(cb: (user: User | null) => void, onError: (e: unknown)
   return onAuthStateChanged(a, (u) => {
     // 別のアカウントに切り替わったら(ユーザー名でのログイン・講師としてのログイン・PIN の再設定で
     // ログアウトされた場合など)、前のアカウントで受け取る設定にした通知のトークンを無効にする。
-    // ログインに失敗したときは切り替わらないので、通知もそのまま残る
+    // ログインに失敗したときは切り替わらないので、通知もそのまま残る。
+    // この端末に残してある「もう1つのアカウント」のトークンは、本人の別アカウントなので残す
     const owner = localStorage.getItem(PUSH_UID_KEY);
-    if (u && owner && owner !== u.uid) void releasePushToken();
+    if (u && owner && owner !== u.uid) {
+      void (async () => {
+        if (otherAuth) await otherAuth.authStateReady();
+        if (owner !== otherAuth?.currentUser?.uid) await releasePushToken();
+      })();
+    }
     if (u) cb(u);
     else signInAnonymously(a).catch(onError); // 成功すると再びこのコールバックが呼ばれる
   });
@@ -167,9 +215,70 @@ export function authErrorMessage(e: unknown): string {
 }
 
 // ログアウト(ユーザー名でログイン中のときだけ使う)。ログアウト後は新しい匿名アカウントになる
+// もう1つのアカウントが残してあれば、ログアウト後はそのアカウントに切り替わる
 export async function logout(): Promise<void> {
-  await releasePushToken(); // 前のアカウントの復習通知がこの端末に届き続けないようにする
-  if (auth) await signOut(auth);
+  // 前のアカウントの復習通知がこの端末に届き続けないようにする(もう1つのアカウントのトークンは残す)
+  const owner = localStorage.getItem(PUSH_UID_KEY);
+  if (!owner || owner === auth?.currentUser?.uid) await releasePushToken();
+  if (!auth) return;
+  const other = otherAuth?.currentUser;
+  if (otherAuth && other) {
+    await updateCurrentUser(auth, other);
+    await signOut(otherAuth);
+  } else {
+    await signOut(auth);
+  }
+}
+
+// ---------- 講師と生徒の両方のアカウントを持つ人の切り替え ----------
+export interface OtherAccount {
+  uid: string;
+  username: string;
+  role: Role;
+}
+const describe = (u: User | null | undefined): OtherAccount | null =>
+  u && !u.isAnonymous ? { uid: u.uid, username: usernameOf(u) ?? '', role: isTeacherUser(u) ? 'teacher' : 'student' } : null;
+
+// この端末に残してある「もう1つのアカウント」(無ければ null)。2つ目が登録されたときだけ切り替えを出すのに使う
+export function watchOtherAccount(cb: (a: OtherAccount | null) => void): () => void {
+  if (!otherAuth) {
+    cb(null);
+    return () => {};
+  }
+  return onAuthStateChanged(otherAuth, (u) => cb(describe(u)));
+}
+
+// もう1つのアカウントに切り替える(今のアカウントはもう1つのアカウントとして残る)
+export async function switchAccount(): Promise<void> {
+  if (!auth || !otherAuth) return;
+  const target = otherAuth.currentUser;
+  const cur = auth.currentUser;
+  if (!target) return;
+  // 先に今のアカウントを残す側へ入れてから切り替える(通知のトークンを誤って消さない順番)
+  if (cur && !cur.isAnonymous) await updateCurrentUser(otherAuth, cur);
+  else await signOut(otherAuth);
+  await updateCurrentUser(auth, target);
+}
+
+// もう1つのアカウントをこの端末から外す(ログアウトと同じ。単語帳は消えない)
+export async function forgetOtherAccount(): Promise<void> {
+  if (otherAuth) await signOut(otherAuth);
+}
+
+// 名前のあるアカウントでログイン中に別のアカウントへログインするとき、今のアカウントを残しておく。
+// ログインに失敗したら元に戻す
+async function keepingCurrent(signIn: () => Promise<void>): Promise<void> {
+  const cur = auth?.currentUser;
+  if (!otherAuth || !cur || cur.isAnonymous) return signIn();
+  const prevOther = otherAuth.currentUser;
+  await updateCurrentUser(otherAuth, cur);
+  try {
+    await signIn();
+  } catch (e) {
+    if (prevOther) await updateCurrentUser(otherAuth, prevOther).catch(() => {});
+    else await signOut(otherAuth).catch(() => {});
+    throw e;
+  }
 }
 
 // ---------- 役割(講師・生徒)とプロフィール ----------
@@ -186,7 +295,7 @@ export function watchProfile(user: User, cb: (p: Profile | null) => void): () =>
   const ref = doc(db, 'users', user.uid);
   // 講師は登録時に自分でプロフィールを作るので、生徒(匿名・生徒のユーザー名)のときだけ自動作成する
   const isTeacherEmail = user.email?.endsWith('@' + TEACHER_DOMAIN) ?? false;
-  return onSnapshot(
+  return liveSnapshot(
     ref,
     (snap) => {
       if (snap.exists()) {
@@ -215,13 +324,18 @@ export const profileName = (p: Profile | null | undefined) => p?.displayName || 
 // 講師として新規登録する(新しいアカウントを作る。生徒としての匿名アカウントとは別)
 export async function teacherSignUp(username: string, password: string): Promise<void> {
   if (!auth || !db) return;
-  const { user } = await createUserWithEmailAndPassword(auth, toTeacherEmail(username), password);
-  const p: Profile = { role: 'teacher', username, createdAt: Date.now() };
-  await setDoc(doc(db, 'users', user.uid), p);
+  const a = auth;
+  const d = db;
+  await keepingCurrent(async () => {
+    const { user } = await createUserWithEmailAndPassword(a, toTeacherEmail(username), password);
+    const p: Profile = { role: 'teacher', username, createdAt: Date.now() };
+    await setDoc(doc(d, 'users', user.uid), p);
+  });
 }
 
 export async function teacherLogin(username: string, password: string): Promise<void> {
-  if (auth) await signInWithEmailAndPassword(auth, toTeacherEmail(username), password);
+  const a = auth;
+  if (a) await keepingCurrent(async () => void (await signInWithEmailAndPassword(a, toTeacherEmail(username), password)));
 }
 
 // ---------- 招待コードと担当関係 ----------
@@ -248,7 +362,7 @@ export async function createInvite(teacherUid: string, teacherName: string): Pro
 
 export function watchInvites(teacherUid: string, cb: (list: Invite[]) => void): () => void {
   if (!db) return () => {};
-  return onSnapshot(query(collection(db, 'invites'), where('teacherUid', '==', teacherUid)), (snap) =>
+  return liveSnapshot(query(collection(db, 'invites'), where('teacherUid', '==', teacherUid)), (snap) =>
     cb(
       snap.docs
         .map((d) => ({ code: d.id, expiresAt: (d.get('expiresAt') as Timestamp).toMillis() }))
@@ -289,12 +403,12 @@ export async function unlink(studentUid: string, teacherUid: string): Promise<vo
 
 export function watchMyTeachers(studentUid: string, cb: (list: TeacherLink[]) => void): () => void {
   if (!db) return () => {};
-  return onSnapshot(collection(db, 'users', studentUid, 'teachers'), (snap) => cb(snap.docs.map((d) => d.data() as TeacherLink)));
+  return liveSnapshot(collection(db, 'users', studentUid, 'teachers'), (snap) => cb(snap.docs.map((d) => d.data() as TeacherLink)));
 }
 
 export function watchStudents(teacherUid: string, cb: (list: StudentLink[]) => void): () => void {
   if (!db) return () => {};
-  return onSnapshot(collection(db, 'users', teacherUid, 'students'), (snap) =>
+  return liveSnapshot(collection(db, 'users', teacherUid, 'students'), (snap) =>
     cb(snap.docs.map((d) => d.data() as StudentLink).sort((a, b) => a.joinedAt - b.joinedAt)),
   );
 }
@@ -302,7 +416,7 @@ export function watchStudents(teacherUid: string, cb: (list: StudentLink[]) => v
 // 生徒のプロフィールを購読する(講師の画面で名前を出すため。生徒が名前を変えたら反映される)
 export function watchProfileOf(uid: string, cb: (p: Profile | null) => void): () => void {
   if (!db) return () => {};
-  return onSnapshot(
+  return liveSnapshot(
     doc(db, 'users', uid),
     (snap) => cb(snap.exists() ? (snap.data() as Profile) : null),
     () => cb(null),
@@ -414,7 +528,7 @@ function writeLocal(words: Word[]): void {
 // 単語一覧の変更を購読する。uid が null のときはローカルモード
 export function watchWords(uid: string | null, cb: (words: Word[]) => void): () => void {
   if (db && uid) {
-    return onSnapshot(collection(db, 'users', uid, 'words'), (snap) => {
+    return liveSnapshot(collection(db, 'users', uid, 'words'), (snap) => {
       cb(snap.docs.map((d) => d.data() as Word));
     });
   }
@@ -460,7 +574,7 @@ const byCreated = (list: Folder[]) => [...list].sort((a, b) => a.createdAt - b.c
 // フォルダ一覧の変更を購読する(作成順)
 export function watchFolders(uid: string | null, cb: (folders: Folder[]) => void): () => void {
   if (db && uid) {
-    return onSnapshot(collection(db, 'users', uid, 'folders'), (snap) => cb(byCreated(snap.docs.map((d) => d.data() as Folder))));
+    return liveSnapshot(collection(db, 'users', uid, 'folders'), (snap) => cb(byCreated(snap.docs.map((d) => d.data() as Folder))));
   }
   const wrapped = (f: Folder[]) => cb(byCreated(f));
   folderListeners.add(wrapped);
@@ -569,7 +683,11 @@ export async function deleteWords(uid: string | null, ids: string[]): Promise<vo
 // この端末で通知を受け取る設定にしたときのトークンと、そのときのアカウント
 const PUSH_TOKEN_KEY = 'tangocho-push-token';
 const PUSH_UID_KEY = 'tangocho-push-uid';
-export const localPushToken = () => localStorage.getItem(PUSH_TOKEN_KEY);
+// この端末の通知のトークン(今のアカウントで受け取る設定にしたときだけ。もう1つのアカウントのものは返さない)
+export const localPushToken = () => {
+  const owner = localStorage.getItem(PUSH_UID_KEY);
+  return !owner || owner === auth?.currentUser?.uid ? localStorage.getItem(PUSH_TOKEN_KEY) : null;
+};
 
 export async function savePushToken(uid: string, token: string): Promise<void> {
   if (!db) return;

@@ -3,7 +3,8 @@ import type { User } from 'firebase/auth';
 import AccountDialog from './AccountDialog';
 import TeacherAuthDialog from './TeacherAuthDialog';
 import PushSection from './PushSection';
-import { joinTeacher, logout, profileName, setDisplayName, unlink, usernameOf, watchMyTeachers } from './store';
+import { accountLabel } from './AccountSwitch';
+import { forgetOtherAccount, joinTeacher, logout, switchAccount, type OtherAccount, profileName, setDisplayName, unlink, usernameOf, watchMyTeachers } from './store';
 import type { Profile, TeacherLink, Word } from './types';
 
 interface Props {
@@ -12,10 +13,11 @@ interface Props {
   words: Word[];
   onClose: () => void;
   onNotice: (text: string) => void;
+  other?: OtherAccount | null; // この端末に残してある、もう1つのアカウント
 }
 
 // 生徒の「アカウント」シート: 引き継ぎ(ユーザー名)・講師とつなぐ・講師用の入口
-export default function AccountSheet({ user, profile, words, onClose, onNotice }: Props) {
+export default function AccountSheet({ user, profile, words, onClose, onNotice, other }: Props) {
   const [view, setView] = useState<'menu' | 'username' | 'teacher'>('menu');
   const [teachers, setTeachers] = useState<TeacherLink[]>([]);
   const [code, setCode] = useState('');
@@ -76,6 +78,32 @@ export default function AccountSheet({ user, profile, words, onClose, onNotice }
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
         <h2 className="title">アカウント</h2>
 
+        {/* もう1つのアカウント(講師と生徒の両方を使う人だけに出る) */}
+        {other && (
+          <section className="sheet-section">
+            <h3 className="label">アカウントの切り替え</h3>
+            <div className="row">
+              <button
+                className="btn grow"
+                onClick={() => {
+                  onClose();
+                  void switchAccount();
+                }}
+              >
+                ⇄ {accountLabel(other)} に切り替える
+              </button>
+              <button
+                className="link small"
+                onClick={() => {
+                  if (confirm(`${accountLabel(other)} をこの端末から外す？ 単語帳や生徒の情報は消えない。もう一度使うときはログインし直す。`)) void forgetOtherAccount();
+                }}
+              >
+                この端末から外す
+              </button>
+            </div>
+          </section>
+        )}
+
         {/* 引き継ぎ */}
         <section className="sheet-section">
           <h3 className="label">別の端末への引き継ぎ</h3>
@@ -94,7 +122,13 @@ export default function AccountSheet({ user, profile, words, onClose, onNotice }
               <button
                 className="btn small"
                 onClick={() => {
-                  if (confirm('ログアウトすると、このブラウザでは新しい空の単語帳になる。「ユーザー名でログイン」すれば今の単語帳に戻れる。ログアウトする？')) {
+                  if (
+                    confirm(
+                      other
+                        ? `ログアウトすると、この端末では ${accountLabel(other)} に切り替わる。「ユーザー名でログイン」すれば今の単語帳に戻れる。ログアウトする？`
+                        : 'ログアウトすると、このブラウザでは新しい空の単語帳になる。「ユーザー名でログイン」すれば今の単語帳に戻れる。ログアウトする？',
+                    )
+                  ) {
                     void logout();
                     onClose();
                   }

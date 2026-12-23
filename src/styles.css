@@ -368,3 +368,4 @@ ul { list-style: none; }
 .list-head { flex-wrap: wrap; }
 .list-head .link { white-space: nowrap; }
 .photo-pick .btn { white-space: nowrap; }
+.topbar .switch-link { margin-right: 10px; font-size: 14px; white-space: nowrap; }

@@ -7,6 +7,7 @@ import type { User } from 'firebase/auth';
 import AddWord from './AddWord';
 import ImportLegacy from './ImportLegacy';
 import Help from './Help';
+import { accountLabel, SwitchLink, useOtherAccount } from './AccountSwitch';
 import WordList from './WordList';
 import {
   createInvite,
@@ -32,6 +33,7 @@ export default function TeacherApp({ user, profile }: Props) {
   const [students, setStudents] = useState<StudentLink[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [helpOpen, setHelpOpen] = useState(false); // 使い方
+  const other = useOtherAccount(); // 自分の学習用の生徒アカウント(この端末に残してあるとき)
 
   useEffect(() => watchStudents(user.uid, setStudents), [user.uid]);
 
@@ -42,6 +44,7 @@ export default function TeacherApp({ user, profile }: Props) {
           マイ単語帳 <span className="badge teacher">講師</span>
         </h1>
         <span className="account">
+          <SwitchLink other={other} />
           <button className="link help-link" onClick={() => setHelpOpen(true)}>
             使い方
           </button>
@@ -49,7 +52,7 @@ export default function TeacherApp({ user, profile }: Props) {
           <button
             className="link"
             onClick={() => {
-              if (confirm('ログアウトする？')) void logout();
+              if (confirm(other ? `ログアウトする？ この端末では ${accountLabel(other)} に切り替わる。` : 'ログアウトする？')) void logout();
             }}
           >
             ログアウト
