@@ -4,7 +4,7 @@ import ExampleField, { type ExampleValue } from './ExampleField';
 import { FolderSelect, useFolders } from './Folders';
 import { aiAvailable, readPhotoWords, saveWord } from './store';
 import { canSpeak, speak } from './speech';
-import { normalizeTerm, wordId, type DictEntry, type ExamplePair, type Role, type Word } from './types';
+import { LEVEL_LABEL, normalizeTerm, pairSource, wordId, type DictEntry, type ExamplePair, type Role, type Word } from './types';
 
 // 重複を調べるための鍵: 大文字小文字・空白の数・引用符の違いを無視する
 const termKey = (word: string) => wordId(normalizeTerm(word));
@@ -97,7 +97,7 @@ export default function AddWord({ words, uid, addedBy = 'student', editing, onEd
       if (!choices.length) return;
       setDraft((d) =>
         d && d.word === e[0]
-          ? { ...d, choices, example: d.example.source === 'wordnet' || !d.example.en ? { en: choices[0][0], ja: choices[0][1], source: 'tatoeba' } : d.example }
+          ? { ...d, choices, example: d.example.source === 'wordnet' || !d.example.en ? { en: choices[0][0], ja: choices[0][1], source: pairSource(choices[0]) } : d.example }
           : d,
       );
     });
@@ -408,7 +408,8 @@ export default function AddWord({ words, uid, addedBy = 'student', editing, onEd
             <button onClick={() => pick(s)}>
               <span className="s-word">
                 {s[0]}
-                {isPhrase(s[0]) && <span className="kind-tag">熟語</span>}
+                {/* 定番熟語は「熟語・標準」のようにレベルも出す(大学受験の目安) */}
+                {isPhrase(s[0]) && <span className="kind-tag">{s[6] ? `熟語・${LEVEL_LABEL[s[6]]}` : '熟語'}</span>}
               </span>
               <span className="s-mean">{splitMeanings(s[1]).slice(0, 2).join(' / ')}</span>
             </button>

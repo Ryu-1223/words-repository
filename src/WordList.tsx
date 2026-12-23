@@ -236,6 +236,7 @@ export default function WordList({ words, uid, viewer = 'student', goal, showGoa
                 {open.exampleJa && <p className="example-ja">{open.exampleJa}</p>}
                 {open.exampleSource === 'tatoeba' && <p className="credit">例文: Tatoeba (CC BY 2.0 FR)</p>}
                 {open.exampleSource === 'ai' && <p className="credit">AI で作った例文（Gemini）</p>}
+                {open.exampleSource === 'app' && <p className="credit">例文: このアプリで作成</p>}
               </div>
             )}
             {/* AI で例文を作る(生成済みの単語では出さない) */}

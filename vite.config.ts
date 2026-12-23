@@ -34,12 +34,12 @@ export default defineConfig({
             urlPattern: /\/dict\/.*\.json$/,
             handler: 'CacheFirst',
             // 辞書を作り直したらキャッシュ名の番号を上げる(古いキャッシュは src/main.tsx で消す)
-            options: { cacheName: 'dict-v2', expiration: { maxEntries: 40 } },
+            options: { cacheName: 'dict-v3', expiration: { maxEntries: 40 } },
           },
           {
             urlPattern: /\/ex\/.*\.json$/,
             handler: 'CacheFirst',
-            options: { cacheName: 'examples-v2', expiration: { maxEntries: 300 } },
+            options: { cacheName: 'examples-v3', expiration: { maxEntries: 300 } },
           },
         ],
       },

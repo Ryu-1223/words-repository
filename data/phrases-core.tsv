@@ -1,300 +1,1011 @@
 # 大学受験までの定番熟語(このアプリのために作成。ライセンスはアプリ本体と同じ)
-# 書式: 熟語<TAB>意味(" / " 区切り)。one's / oneself / A / B は置き換えて使う語
-give up	あきらめる,やめる / (習慣など)をやめる / 〈物〉を手放す,譲る
-look forward to	…を楽しみに待つ,心待ちにする
-look for	…を探す
-look after	…の世話をする,面倒を見る
-look up	(辞書などで)…を調べる / 見上げる / (景気などが)上向く
-look up to	…を尊敬する
-look down on	…を見下す,軽蔑する
-look into	…を調べる,調査する / …の中をのぞく
-look at	…を見る / …を検討する
-look like	…のように見える,…に似ている
-look out	気をつける,用心する
-look over	…にざっと目を通す
-look back on	…を振り返る,回想する
-in spite of	…にもかかわらず
-instead of	…の代わりに,…しないで
-because of	…のために,…が原因で
-according to	…によれば / …に従って,…に応じて
-thanks to	…のおかげで
-due to	…が原因で,…のために
-owing to	…のために,…が原因で
-in addition to	…に加えて
-as well as	…だけでなく,…と同様に
-in front of	…の前に
-in order to	…するために
-so as to	…するために
-so that	…するように / それで,その結果
-as soon as	…するとすぐに
-as long as	…する限り,…さえすれば / …する間は
-as far as	…する限りでは / …まで
-even if	たとえ…でも
-even though	…であるのに,…だけれども
-in case	…するといけないから,…の場合に備えて
-in case of	…の場合には
-as if	まるで…のように
-not only A but also B	AだけでなくBも
-either A or B	AかBのどちらか
-neither A nor B	AもBも…ない
-both A and B	AもBも両方とも
-take part in	…に参加する
-take care of	…の世話をする / …を処理する
-take place	行われる,起こる
-take off	離陸する / (服など)を脱ぐ / 休みを取る
-take over	…を引き継ぐ / …を乗っ取る
-take after	(親など)に似ている
-take advantage of	…を利用する,…につけこむ
-take on	(仕事など)を引き受ける / (性質など)を帯びる
-take in	…をだます / …を理解する / …を受け入れる
-take up	(趣味など)を始める / (場所・時間)を取る
-take A for B	AをBだと思い込む,AをBと間違える
-take it easy	気楽にやる,無理しない
-make sure	確かめる,確実に…する
-make up	…を構成する / (話など)をでっち上げる / 化粧する / 仲直りする
-make up for	…の埋め合わせをする,…を補う
-make up one's mind	決心する
-make sense	意味をなす,理解できる
-make use of	…を利用する
-make a mistake	間違える
-make friends with	…と友達になる
-make fun of	…をからかう
-make out	…を理解する / …を見分ける
-make the most of	…を最大限に活用する
-come up with	(考えなど)を思いつく
-come across	…に偶然出会う,…を偶然見つける
-come true	(夢などが)実現する
-come back	戻る
-come from	…の出身である / …に由来する
-come out	出てくる / 出版される / (花が)咲く
-come about	起こる,生じる
-come to	…するようになる / 意識を取り戻す / (合計が)…になる
-get along with	…とうまくやっていく
-get up	起きる,起床する / 立ち上がる
-get on	(乗り物)に乗る / うまくやっていく
-get off	(乗り物)から降りる
-get over	…から立ち直る,…を克服する
-get rid of	…を取り除く,…を処分する
-get used to	…に慣れる
-get to	…に着く / …するようになる
-get in touch with	…と連絡を取る
-get through	…を終える / …を切り抜ける / (電話が)つながる
-get out of	…から出る / …から逃れる
-put off	…を延期する
-put on	…を着る,身に着ける / (体重)を増やす
-put up with	…を我慢する
-put out	(火など)を消す / …を出す
-put away	…を片付ける
-put up	…を掲げる / …を泊める
-carry out	…を実行する,遂行する
-carry on	…を続ける
-turn down	…を断る / (音量など)を下げる
-turn on	(電気など)をつける
-turn off	(電気など)を消す
-turn out	…だとわかる / 結局…になる
-turn up	現れる / (音量など)を上げる
-turn into	…に変わる,…になる
-pick up	…を拾い上げる / (人)を車で迎えに行く / (言葉など)を自然に身につける
-find out	…を見つけ出す,…がわかる
-figure out	…を理解する,…を解く
-point out	…を指摘する
-run out of	…を使い果たす,…が切れる
-run into	…に偶然出会う / …にぶつかる
-run away	逃げる
-break down	故障する / (交渉などが)決裂する / 泣き崩れる
-break out	(戦争・火事などが)起こる,発生する
-break into	…に押し入る
-bring up	…を育てる / (話題)を持ち出す
-bring about	…を引き起こす,もたらす
-call off	…を中止する
-call on	(人)を訪問する / …に頼む
-call for	…を求める,必要とする
-call up	…に電話をかける
-catch up with	…に追いつく
-keep up with	…に遅れずについていく
-keep on	…し続ける
-keep in touch with	…と連絡を取り続ける
-keep away from	…に近づかない,…を避ける
-hold on	(電話を切らずに)待つ / しっかりつかまる
-set up	…を設立する,立ち上げる / …を準備する
-set out	出発する / …に取りかかる
-set off	出発する / …を引き起こす
-go on	続く,続ける / 起こる
-go out	外出する / (火・明かりが)消える
-go through	…を経験する / …を詳しく調べる
-go over	…を見直す,…を検討する
-hand in	…を提出する
-fill in	(用紙など)に記入する
-fill out	(用紙など)に記入する
-show up	現れる,姿を見せる
-stand for	…を表す,…の略である / …を支持する
-stand out	目立つ
-depend on	…に頼る / …次第である
-rely on	…に頼る,…を当てにする
-count on	…を当てにする,頼りにする
-deal with	…を処理する,…に対処する / …を扱う
-cope with	…にうまく対処する
-consist of	…から成る
-result in	…という結果になる
-result from	…から生じる,…が原因である
-belong to	…に所属する,…のものである
-refer to	…に言及する / …を参照する
-apply for	…に申し込む,応募する
-apply to	…に当てはまる / …に申し込む
-agree with	(人・意見)に同意する / (気候・食べ物が)合う
-agree to	(提案など)に同意する
-prepare for	…の準備をする
-care about	…を気にかける
-care for	…の世話をする / …を好む
-wait for	…を待つ
-ask for	…を求める
-search for	…を探す
-long for	…を切望する
-pay attention to	…に注意を払う
-suffer from	…に苦しむ,(病気)にかかっている
-succeed in	…に成功する
-insist on	…を主張する,…を言い張る
-participate in	…に参加する
-concentrate on	…に集中する
-focus on	…に焦点を当てる,…に集中する
-think of	…のことを考える / …を思いつく
-think about	…について考える
-hear from	…から連絡がある
-hear of	…のことを耳にする
-die of	(病気など)で死ぬ
-be able to	…することができる
-be about to	まさに…しようとしている
-be going to	…するつもりだ / …しそうだ
-be good at	…が得意だ
-be poor at	…が苦手だ
-be interested in	…に興味がある
-be afraid of	…を恐れる
-be proud of	…を誇りに思う
-be fond of	…が好きだ
-be tired of	…に飽きている
-be full of	…でいっぱいだ
-be famous for	…で有名だ
-be known for	…で知られている
-be known as	…として知られている
-be different from	…と異なる
-be similar to	…に似ている
-be responsible for	…に責任がある
-be likely to	…しそうだ
-be sure to	きっと…する
-be supposed to	…することになっている,…するはずだ
-be used to	…に慣れている
-be satisfied with	…に満足している
-be worried about	…を心配している
-be familiar with	…をよく知っている
-be aware of	…に気づいている
-be capable of	…ができる
-be made of	(材料)でできている
-be made from	(原料)から作られる
-be filled with	…でいっぱいだ
-be covered with	…で覆われている
-be absent from	…を欠席する
-be late for	…に遅れる
-be busy with	…で忙しい
-be ready for	…の準備ができている
-be willing to	快く…する
-be eager to	…したがっている
-be anxious about	…を心配している
-be anxious to	…したがっている
-be based on	…に基づいている
-be concerned about	…を心配している
-be involved in	…に関わっている
-be related to	…と関係がある
-be surprised at	…に驚く
-have to	…しなければならない
-used to	以前はよく…したものだ / 以前は…だった
-had better	…したほうがよい
-would rather	むしろ…したい
-would like to	…したい
-how about	…はどうですか
-what about	…はどうですか
-at first	最初は
-at last	ついに,とうとう
-at least	少なくとも
-at most	せいぜい,多くても
-at once	すぐに / 同時に
-at the same time	同時に / しかし一方で
-at all	《否定文で》全く…ない / 《疑問文で》そもそも
-at any rate	とにかく,いずれにしても
-at the moment	今のところ,目下
-all at once	突然 / みんな一緒に
-all of a sudden	突然
-after all	結局,やはり / なんといっても
-above all	とりわけ,何よりも
-in fact	実際は,実は
-in general	一般に,概して
-in particular	特に
-in short	要するに
-in the end	結局,最後には
-in time	間に合って / やがて
-on time	時間どおりに
-in advance	前もって
-in public	人前で
-in a hurry	急いで
-in turn	順番に / 今度は
-in other words	言い換えれば
-in the long run	長い目で見れば,結局は
-in charge of	…を担当して
-in terms of	…の観点から,…に関して
-in favor of	…に賛成して
-on the other hand	他方では,一方で
-on purpose	わざと,故意に
-on earth	《疑問詞を強めて》いったい
-on the way	途中で
-for example	例えば
-for instance	例えば
-for the first time	初めて
-for a while	しばらくの間
-for good	永久に
-for sure	確かに
-by the way	ところで
-by chance	偶然に
-by mistake	誤って
-by oneself	一人で,独力で
-by no means	決して…ない
-no longer	もはや…ない
-not always	必ずしも…とは限らない
-of course	もちろん
-so far	今までのところ
-more and more	ますます
-more or less	多かれ少なかれ,だいたい
-sooner or later	遅かれ早かれ
-little by little	少しずつ
-one by one	1つずつ,1人ずつ
-each other	お互い
-one another	お互い
-as a result	その結果
-as a matter of fact	実は
-as usual	いつものように
-as a whole	全体として
-right away	すぐに
-these days	近頃は
-from now on	今後は
-up to	…まで / …次第で
-out of	…から外へ / …が切れて / …のうちで
-a lot of	たくさんの
-a number of	多くの / いくつかの
-a great deal of	多量の
-a couple of	2つの / いくつかの
-plenty of	たくさんの
-a variety of	さまざまな
-a kind of	一種の
-such as	…のような,例えば
-so to speak	いわば
-to be honest	正直に言うと
-needless to say	言うまでもなく
-regardless of	…にかかわらず
-apart from	…は別として / …から離れて
-along with	…と一緒に
-in place of	…の代わりに
-on behalf of	…を代表して / …のために
-for the sake of	…のために
-with regard to	…に関して
-as for	…について言えば
-compared with	…と比べると
-prior to	…より前に
-as a rule	概して,普通は
+# 書式: 熟語<TAB>レベル<TAB>意味(" / " 区切りで1〜2義)
+#   レベル: basic = 中学〜高校基礎 / standard = 共通テスト〜中堅大 / advanced = 難関大
+#   one's / oneself / A / B / doing / do は置き換えて使う語。分離できる句動詞も見出しは「put off」の形にそろえる
+give up	basic	あきらめる / (習慣など)をやめる
+give in	standard	屈する,降参する / (書類)を提出する
+give away	standard	…をただで与える / (秘密)を漏らす
+give back	basic	…を返す
+give off	standard	(におい・光など)を発する
+give out	standard	…を配る / 尽きる,動かなくなる
+give way to	standard	…に道を譲る / …に取って代わられる
+give birth to	standard	…を産む / …を生み出す
+give rise to	advanced	…を引き起こす
+give A a hand	standard	Aを手伝う
+look forward to	basic	…を楽しみに待つ
+look for	basic	…を探す
+look after	basic	…の世話をする
+look up	basic	(辞書などで)…を調べる / 見上げる
+look up to	standard	…を尊敬する
+look down on	standard	…を見下す
+look into	standard	…を調べる,調査する
+look at	basic	…を見る
+look like	basic	…のように見える,…に似ている
+look out	basic	気をつける
+look out for	standard	…に気をつける / …を探す
+look over	standard	…にざっと目を通す
+look back on	standard	…を振り返る
+look on A as B	advanced	AをBとみなす
+look through	standard	…に目を通す
+look around	basic	見回す,見て回る
+look in on	advanced	…をちょっと訪ねる
+in spite of	basic	…にもかかわらず
+instead of	basic	…の代わりに,…しないで
+because of	basic	…のために,…が原因で
+according to	basic	…によれば / …に従って
+thanks to	basic	…のおかげで
+due to	standard	…が原因で
+owing to	standard	…のために,…が原因で
+on account of	advanced	…の理由で
+in addition to	standard	…に加えて
+as well as	basic	…だけでなく,…と同様に
+in front of	basic	…の前に
+in order to	basic	…するために
+so as to	standard	…するために
+so that	basic	…するように / それで
+as soon as	basic	…するとすぐに
+as long as	basic	…する限り,…さえすれば
+as far as	standard	…する限りでは / …まで
+even if	basic	たとえ…でも
+even though	basic	…であるのに
+in case	standard	…するといけないから
+in case of	standard	…の場合には
+as if	basic	まるで…のように
+as though	standard	まるで…のように
+not only A but also B	basic	AだけでなくBも
+B as well as A	standard	AだけでなくBも
+either A or B	basic	AかBのどちらか
+neither A nor B	standard	AもBも…ない
+both A and B	basic	AもBも両方とも
+not A but B	standard	AではなくB
+whether A or B	standard	AであろうとBであろうと
+take part in	basic	…に参加する
+take care of	basic	…の世話をする / …を処理する
+take place	basic	行われる,起こる
+take off	basic	離陸する / (服など)を脱ぐ
+take over	standard	…を引き継ぐ
+take after	standard	(親など)に似ている
+take advantage of	standard	…を利用する,…につけこむ
+take on	standard	(仕事など)を引き受ける / (性質)を帯びる
+take in	standard	…を理解する / …をだます
+take up	standard	(趣味など)を始める / (場所・時間)を取る
+take A for B	standard	AをBだと思い込む
+take A for granted	standard	Aを当然のことと思う
+take it easy	basic	気楽にやる
+take into account	advanced	…を考慮に入れる
+take A into account	advanced	Aを考慮に入れる
+take turns	standard	交代でする
+take one's time	standard	ゆっくりやる
+take a look at	basic	…を見る
+take a break	basic	休憩する
+take back	standard	…を取り消す / …を返品する
+take down	standard	…を書き留める / …を取り壊す
+take out	basic	…を取り出す / …を連れ出す
+take notice of	advanced	…に注意を払う
+take pride in	standard	…を誇りに思う
+take charge of	advanced	…を引き受ける,担当する
+take the place of	standard	…に取って代わる
+take part	basic	参加する
+make sure	basic	確かめる,必ず…する
+make up	standard	…を構成する / (話)をでっち上げる / 仲直りする
+make up for	standard	…の埋め合わせをする
+make up one's mind	standard	決心する
+make sense	standard	意味をなす,理解できる
+make sense of	advanced	…を理解する
+make use of	standard	…を利用する
+make a mistake	basic	間違える
+make friends with	basic	…と友達になる
+make fun of	standard	…をからかう
+make out	advanced	…を理解する / …を見分ける
+make the most of	standard	…を最大限に活用する
+make the best of	advanced	(不利な状況)を何とか切り抜ける
+make a difference	standard	違いを生む,重要である
+make an effort	standard	努力する
+make progress	standard	進歩する
+make room for	standard	…のために場所をあける
+make a decision	basic	決定する
+make a living	standard	生計を立てる
+make a noise	basic	音を立てる,騒ぐ
+make one's way	advanced	進む
+make it	standard	間に合う / 成功する
+make for	advanced	…の方へ進む / …に役立つ
+make A of B	advanced	BからAを作る / BをAと思う
+come up with	standard	(考え)を思いつく
+come across	standard	…に偶然出会う,…を偶然見つける
+come true	basic	(夢などが)実現する
+come back	basic	戻る
+come from	basic	…の出身である / …に由来する
+come out	standard	出てくる / 出版される
+come about	advanced	起こる,生じる
+come to	standard	…するようになる / 意識を取り戻す
+come up	standard	(話題などが)持ち上がる / 近づく
+come along	standard	一緒に来る / はかどる
+come by	advanced	…を手に入れる / 立ち寄る
+come into being	advanced	生まれる,出現する
+come to an end	standard	終わる
+come to mind	standard	思い浮かぶ
+come down with	advanced	(病気)にかかる
+come in handy	advanced	役に立つ
+get along with	basic	…とうまくやっていく
+get up	basic	起きる / 立ち上がる
+get on	basic	(乗り物)に乗る
+get off	basic	(乗り物)から降りる
+get over	standard	…から立ち直る,…を克服する
+get rid of	standard	…を取り除く
+get used to	basic	…に慣れる
+get to	basic	…に着く / …するようになる
+get in touch with	standard	…と連絡を取る
+get through	standard	…を終える / …を切り抜ける
+get out of	standard	…から出る / …を逃れる
+get together	basic	集まる
+get back	basic	戻る / …を取り戻す
+get into	standard	…に入る / (状態)になる
+get away	standard	逃げる
+get away with	advanced	(悪事など)をとがめられずに済む
+get across	advanced	(考え)を伝える
+get by	advanced	何とかやっていく
+get down to	advanced	(仕事など)に本気で取りかかる
+get on with	standard	…を続ける / …とうまくやる
+get on one's nerves	advanced	…の神経にさわる
+get lost	basic	道に迷う
+get married	basic	結婚する
+get ready for	basic	…の準備をする
+put off	standard	…を延期する
+put on	basic	…を着る,身に着ける / (体重)を増やす
+put up with	standard	…を我慢する
+put out	standard	(火など)を消す
+put away	standard	…を片付ける
+put up	standard	…を掲げる / …を泊める
+put down	standard	…を書き留める / …を鎮圧する
+put forward	advanced	(案など)を出す,提案する
+put aside	standard	…をとっておく / …をわきに置く
+put together	standard	…を組み立てる,まとめる
+put into practice	advanced	…を実行に移す
+put A into B	standard	AをBに翻訳する / AをBに入れる
+put an end to	standard	…を終わらせる
+put emphasis on	advanced	…を強調する
+put A in order	advanced	Aを整理する
+carry out	standard	…を実行する
+carry on	standard	…を続ける
+turn down	standard	…を断る / (音量)を下げる
+turn on	basic	(電気など)をつける
+turn off	basic	(電気など)を消す
+turn out	standard	…だとわかる,結局…になる
+turn up	standard	現れる / (音量)を上げる
+turn into	standard	…に変わる
+turn to	standard	…に頼る / …の方を向く
+turn A into B	standard	AをBに変える
+turn in	standard	…を提出する / 寝る
+turn over	standard	…をひっくり返す / …を引き渡す
+pick up	basic	…を拾う / …を車で迎えに行く
+pick out	standard	…を選び出す
+find out	basic	…を見つけ出す,…がわかる
+figure out	standard	…を理解する,…を解く
+point out	standard	…を指摘する
+work out	standard	(問題)を解く / うまくいく / 運動する
+run out of	standard	…を使い果たす
+run into	standard	…に偶然出会う / …にぶつかる
+run away	basic	逃げる
+run over	standard	(車が)…をひく
+run short of	advanced	…が不足する
+break down	standard	故障する / 泣き崩れる
+break out	standard	(戦争・火事が)起こる
+break into	standard	…に押し入る
+break up	standard	解散する / 別れる
+break in	advanced	押し入る / 口をはさむ
+bring up	standard	…を育てる / (話題)を持ち出す
+bring about	advanced	…を引き起こす
+bring back	standard	…を返す / …を思い出させる
+bring in	advanced	…を導入する / (利益)をもたらす
+bring out	advanced	…を引き出す / …を出版する
+call off	standard	…を中止する
+call on	standard	(人)を訪問する / …に頼む
+call at	advanced	(場所)を訪問する
+call for	standard	…を求める,必要とする
+call up	standard	…に電話をかける
+call back	basic	折り返し電話する
+catch up with	standard	…に追いつく
+keep up with	standard	…に遅れずについていく
+keep on	basic	…し続ける
+keep in touch with	standard	…と連絡を取り続ける
+keep away from	standard	…に近づかない
+keep in mind	standard	…を心に留める
+keep A in mind	standard	Aを心に留める
+keep an eye on	standard	…から目を離さない
+keep A from doing	advanced	Aに…させない
+keep up	standard	…を維持する / 遅れずについていく
+keep track of	advanced	…の経過を追う,把握する
+keep one's word	standard	約束を守る
+hold on	standard	(電話を切らずに)待つ / しっかりつかまる
+hold on to	advanced	…にしがみつく / …を手放さない
+hold up	advanced	…を遅らせる / …を持ち上げる
+hold back	advanced	…を抑える / ためらう
+set up	standard	…を設立する / …を準備する
+set out	standard	出発する / …に取りかかる
+set off	standard	出発する / …を引き起こす
+set aside	advanced	…をとっておく
+set in	advanced	(季節・悪天候が)始まる
+go on	basic	続く,続ける / 起こる
+go out	basic	外出する / (明かりが)消える
+go through	standard	…を経験する / …を詳しく調べる
+go over	standard	…を見直す
+go ahead	basic	先に進む / どうぞ
+go by	standard	(時が)過ぎる
+go along with	advanced	…に賛成する,従う
+go without	advanced	…なしで済ます
+go with	standard	…と調和する / …に同行する
+go off	standard	(警報が)鳴る / 爆発する
+go up	basic	上がる
+go down	basic	下がる / 沈む
+go for	standard	…を取りに行く / …を選ぶ
+go into	standard	…に入る / …を詳しく調べる
+go wrong	standard	うまくいかない / 故障する
+go out of business	advanced	倒産する
+hand in	standard	…を提出する
+hand out	standard	…を配る
+hand down	advanced	…を伝える,残す
+hand over	advanced	…を引き渡す
+fill in	standard	(用紙など)に記入する
+fill out	standard	(用紙など)に記入する
+fill up	basic	…を満たす
+show up	standard	現れる
+show off	standard	…を見せびらかす
+show A around	standard	Aを案内して回る
+stand for	standard	…を表す / …を支持する
+stand out	standard	目立つ
+stand by	advanced	…を支持する / 待機する
+stand up for	advanced	…を擁護する
+stand up	basic	立ち上がる
+depend on	basic	…に頼る / …次第である
+rely on	standard	…に頼る
+count on	standard	…を当てにする
+deal with	standard	…を処理する / …を扱う
+cope with	standard	…にうまく対処する
+consist of	standard	…から成る
+consist in	advanced	…にある,存する
+result in	standard	…という結果になる
+result from	standard	…から生じる
+belong to	basic	…に所属する,…のものである
+refer to	standard	…に言及する / …を参照する
+refer to A as B	advanced	AをBと呼ぶ
+apply for	standard	…に申し込む
+apply to	standard	…に当てはまる
+agree with	basic	(人・意見)に同意する
+agree to	standard	(提案)に同意する
+prepare for	basic	…の準備をする
+care about	standard	…を気にかける
+care for	standard	…の世話をする / …を好む
+wait for	basic	…を待つ
+ask for	basic	…を求める
+search for	standard	…を探す
+long for	advanced	…を切望する
+pay attention to	standard	…に注意を払う
+suffer from	standard	…に苦しむ
+succeed in	standard	…に成功する
+succeed to	advanced	…を受け継ぐ
+insist on	standard	…を主張する
+participate in	standard	…に参加する
+concentrate on	standard	…に集中する
+focus on	standard	…に焦点を当てる
+think of	basic	…のことを考える / …を思いつく
+think about	basic	…について考える
+think of A as B	standard	AをBとみなす
+hear from	standard	…から連絡がある
+hear of	standard	…のことを耳にする
+die of	standard	(病気など)で死ぬ
+die from	standard	(けがなど)がもとで死ぬ
+die out	advanced	絶滅する,すたれる
+object to	standard	…に反対する
+contribute to	standard	…に貢献する / …の一因となる
+lead to	standard	…につながる,…を引き起こす
+lead A to B	advanced	AをBに導く
+devote oneself to	advanced	…に専念する
+dedicate oneself to	advanced	…に専念する
+adapt to	standard	…に適応する
+adjust to	standard	…に順応する
+respond to	standard	…に応じる,反応する
+react to	standard	…に反応する
+compare A with B	standard	AをBと比べる
+compare A to B	advanced	AをBにたとえる
+distinguish A from B	standard	AとBを区別する
+tell A from B	standard	AとBを見分ける
+prevent A from doing	standard	Aが…するのを妨げる
+stop A from doing	standard	Aが…するのを止める
+protect A from B	standard	AをBから守る
+provide A with B	standard	AにBを与える
+provide B for A	standard	AにBを与える
+supply A with B	advanced	AにBを供給する
+replace A with B	standard	AをBと取り替える
+regard A as B	standard	AをBとみなす
+see A as B	standard	AをBとみなす
+think A over	advanced	Aをよく考える
+remind A of B	standard	AにBを思い出させる
+inform A of B	advanced	AにBを知らせる
+rob A of B	advanced	AからBを奪う
+deprive A of B	advanced	AからBを奪う
+cure A of B	advanced	AのB(病気)を治す
+accuse A of B	advanced	AをBのことで責める
+blame A for B	standard	BのことでAを責める
+thank A for B	basic	BのことでAに感謝する
+praise A for B	standard	BのことでAをほめる
+apologize to A for B	standard	BのことでAに謝る
+prefer A to B	standard	BよりAを好む
+owe A to B	advanced	AはBのおかげである
+attribute A to B	advanced	AをBのせいにする
+help A with B	basic	AのBを手伝う
+congratulate A on B	advanced	BのことでAを祝う
+convince A of B	advanced	AにBを納得させる
+suspect A of B	advanced	AにBの疑いをかける
+share A with B	standard	AをBと分け合う
+translate A into B	standard	AをBに翻訳する
+divide A into B	standard	AをBに分ける
+change A into B	standard	AをBに変える
+mistake A for B	standard	AをBと間違える
+exchange A for B	standard	AをBと交換する
+spend A on B	standard	AをBに使う
+be able to	basic	…することができる
+be about to	standard	まさに…しようとしている
+be going to	basic	…するつもりだ / …しそうだ
+be good at	basic	…が得意だ
+be poor at	basic	…が苦手だ
+be interested in	basic	…に興味がある
+be afraid of	basic	…を恐れる
+be proud of	basic	…を誇りに思う
+be fond of	basic	…が好きだ
+be tired of	basic	…に飽きている
+be tired from	standard	…で疲れている
+be full of	basic	…でいっぱいだ
+be famous for	basic	…で有名だ
+be known for	standard	…で知られている
+be known as	standard	…として知られている
+be known to	standard	…に知られている
+be different from	basic	…と異なる
+be similar to	standard	…に似ている
+be responsible for	standard	…に責任がある
+be likely to	standard	…しそうだ
+be sure to	standard	きっと…する
+be sure of	standard	…を確信している
+be supposed to	standard	…することになっている
+be used to	standard	…に慣れている
+be satisfied with	basic	…に満足している
+be worried about	basic	…を心配している
+be familiar with	standard	…をよく知っている
+be familiar to	advanced	…によく知られている
+be aware of	standard	…に気づいている
+be capable of	standard	…ができる
+be made of	basic	(材料)でできている
+be made from	standard	(原料)から作られる
+be made into	advanced	…に加工される
+be filled with	basic	…でいっぱいだ
+be covered with	basic	…で覆われている
+be absent from	standard	…を欠席する
+be late for	basic	…に遅れる
+be busy with	basic	…で忙しい
+be ready for	basic	…の準備ができている
+be ready to	basic	…する準備ができている
+be willing to	standard	快く…する
+be reluctant to	advanced	…したがらない
+be eager to	standard	…したがっている
+be anxious about	standard	…を心配している
+be anxious to	advanced	…したがっている
+be based on	standard	…に基づいている
+be concerned about	standard	…を心配している
+be concerned with	advanced	…に関係している
+be involved in	standard	…に関わっている
+be related to	standard	…と関係がある
+be surprised at	basic	…に驚く
+be pleased with	basic	…に満足している
+be excited about	basic	…にわくわくしている
+be disappointed with	standard	…にがっかりしている
+be ashamed of	standard	…を恥じている
+be jealous of	standard	…をねたんでいる
+be independent of	standard	…から独立している
+be dependent on	standard	…に頼っている
+be equal to	advanced	…に等しい / …に耐えうる
+be superior to	advanced	…より優れている
+be inferior to	advanced	…より劣っている
+be senior to	advanced	…より年上だ,先輩だ
+be junior to	advanced	…より年下だ
+be free from	standard	…がない
+be free of	advanced	…を免れている
+be short of	standard	…が不足している
+be absorbed in	advanced	…に夢中だ
+be engaged in	advanced	…に従事している
+be committed to	advanced	…に専念している,献身している
+be devoted to	advanced	…に専念している
+be addicted to	advanced	…に夢中だ,中毒だ
+be accustomed to	advanced	…に慣れている
+be attached to	advanced	…に愛着がある
+be opposed to	advanced	…に反対している
+be exposed to	advanced	…にさらされている
+be subject to	advanced	…を受けやすい,…に従う
+be sick of	standard	…にうんざりしている
+be crowded with	standard	…で混雑している
+be faced with	advanced	…に直面している
+be in charge of	standard	…を担当している
+be on the point of	advanced	まさに…しようとしている
+be bound to	advanced	きっと…する
+be obliged to	advanced	…せざるをえない
+be forced to	standard	…せざるをえない
+be at a loss	advanced	途方に暮れている
+be out of order	standard	故障している
+be in danger	standard	危険な状態にある
+be in trouble	standard	困っている
+be in good health	standard	健康である
+be keen on	advanced	…に熱心だ
+be good for	basic	…に良い
+be bad for	basic	…に悪い
+be kind to	basic	…に親切だ
+be popular with	basic	…に人気がある
+be married to	standard	…と結婚している
+be dressed in	standard	…を着ている
+be born in	basic	…で生まれる
+be born into	advanced	…の家に生まれる
+be content with	advanced	…に満足している
+be grateful for	standard	…に感謝している
+be grateful to	standard	(人)に感謝している
+be essential to	advanced	…に不可欠である
+be suitable for	standard	…に適している
+be typical of	advanced	…に典型的である
+be peculiar to	advanced	…に特有である
+be true of	advanced	…に当てはまる
+be worth doing	standard	…する価値がある
+be in the habit of	advanced	…する習慣がある
+be on good terms with	advanced	…と仲が良い
+have to	basic	…しなければならない
+have got to	standard	…しなければならない
+used to	basic	以前はよく…した / 以前は…だった
+had better	basic	…したほうがよい
+would rather	standard	むしろ…したい
+would like to	basic	…したい
+would like A to	standard	Aに…してほしい
+how about	basic	…はどうですか
+what about	basic	…はどうですか
+why don't you	basic	…してはどうですか
+have nothing to do with	standard	…と関係がない
+have something to do with	standard	…と関係がある
+have a good time	basic	楽しく過ごす
+have difficulty in	standard	…するのに苦労する
+have trouble with	standard	…で困っている
+have an effect on	standard	…に影響を与える
+have an influence on	advanced	…に影響を与える
+have no choice but to	advanced	…するしかない
+have no idea	basic	全くわからない
+have a cold	basic	風邪をひいている
+have a look at	basic	…を見る
+have A in common	advanced	Aを共通に持つ
+have access to	advanced	…を利用できる
+do one's best	basic	全力を尽くす
+do without	advanced	…なしで済ます
+do away with	advanced	…を廃止する
+do A a favor	standard	Aの頼みを聞く
+do harm to	advanced	…に害を与える
+do good to	advanced	…のためになる
+do the dishes	basic	皿洗いをする
+can't help doing	standard	…せずにはいられない
+cannot help but	advanced	…せずにはいられない
+cannot afford to	standard	…する余裕がない
+cannot be too	advanced	いくら…してもしすぎることはない
+cannot ... without	advanced	…すれば必ず…する
+it is no use doing	advanced	…しても無駄だ
+there is no doing	advanced	…することはできない
+feel like doing	standard	…したい気がする
+look forward to doing	standard	…するのを楽しみに待つ
+be used to doing	standard	…することに慣れている
+be busy doing	standard	…するのに忙しい
+spend A doing	standard	…してAを過ごす
+on the way to	standard	…へ行く途中で
+at first	basic	最初は
+at last	basic	ついに,とうとう
+at least	basic	少なくとも
+at most	standard	せいぜい,多くても
+at once	standard	すぐに / 同時に
+at the same time	standard	同時に / しかし一方で
+at all	basic	《否定文で》全く…ない
+at any rate	advanced	とにかく
+at the moment	standard	今のところ
+at any moment	advanced	今にも
+at times	standard	時々
+at the end of	basic	…の終わりに
+at the beginning of	basic	…の始めに
+at the age of	standard	…歳のときに
+at the cost of	advanced	…を犠牲にして
+at the expense of	advanced	…を犠牲にして
+at the mercy of	advanced	…のなすがままに
+at hand	advanced	手元に / 間近に
+at home	basic	家で / くつろいで
+at a time	standard	一度に
+at random	advanced	無作為に
+at ease	advanced	気楽に
+at one's best	advanced	最高の状態で
+at the latest	standard	遅くとも
+at the risk of	advanced	…の危険を冒して
+all at once	standard	突然 / みんな一緒に
+all of a sudden	standard	突然
+all the way	standard	はるばる / ずっと
+all the time	basic	いつも
+all day long	basic	一日中
+all over the world	basic	世界中で
+all right	basic	大丈夫,よろしい
+after all	standard	結局 / なんといっても
+above all	standard	とりわけ
+in fact	basic	実際は,実は
+in general	standard	一般に
+in particular	standard	特に
+in short	standard	要するに
+in brief	advanced	要するに
+in the end	basic	結局,最後には
+in time	standard	間に合って / やがて
+on time	basic	時間どおりに
+in advance	standard	前もって
+in public	standard	人前で
+in private	advanced	内密に
+in a hurry	basic	急いで
+in turn	advanced	順番に / 今度は
+in other words	standard	言い換えれば
+in the long run	advanced	長い目で見れば
+in the meantime	advanced	その間に
+in charge of	standard	…を担当して
+in terms of	advanced	…の観点から
+in favor of	advanced	…に賛成して
+in contrast	advanced	対照的に
+in contrast to	advanced	…と対照的に
+in common	standard	共通して
+in reality	advanced	実際は
+in effect	advanced	事実上
+in detail	standard	詳しく
+in person	standard	本人が直接
+in place	advanced	所定の位置に
+in return	standard	お返しに
+in return for	standard	…のお返しに
+in vain	advanced	むだに
+in a sense	standard	ある意味では
+in a way	standard	ある意味では
+in the way	standard	邪魔になって
+in the first place	standard	まず第一に / そもそも
+in the future	basic	将来
+in the past	basic	過去に
+in the world	basic	世界で / 《疑問詞を強めて》いったい
+in those days	standard	当時は
+in time for	standard	…に間に合って
+in need	standard	困っている
+in danger of	standard	…の危険があって
+in search of	advanced	…を探して
+in spite of oneself	advanced	思わず
+in response to	advanced	…に応じて
+in relation to	advanced	…に関して
+in accordance with	advanced	…に従って
+in place of	standard	…の代わりに
+in the middle of	basic	…の真ん中に / …の最中に
+in the presence of	advanced	…のいる前で
+in the course of	advanced	…の間に
+in the face of	advanced	…に直面して / …にもかかわらず
+in addition	standard	さらに,加えて
+in any case	advanced	とにかく
+in no time	advanced	すぐに
+in the dark	advanced	暗がりで / 知らされずに
+in the air	advanced	(気配が)感じられて
+in honor of	advanced	…に敬意を表して
+in light of	advanced	…を考慮して
+in itself	advanced	それ自体
+on the other hand	basic	他方では
+on purpose	standard	わざと
+on earth	standard	《疑問詞を強めて》いったい
+on the way	basic	途中で
+on foot	basic	歩いて
+on business	standard	仕事で
+on sale	standard	売り出し中で / 特価で
+on the whole	advanced	全体として
+on the contrary	advanced	それどころか
+on average	standard	平均して
+on and off	advanced	断続的に
+on one's own	standard	一人で,独力で
+on behalf of	advanced	…を代表して
+on the basis of	advanced	…に基づいて
+on the spot	advanced	その場で
+on duty	standard	勤務中で
+on the phone	basic	電話中で
+on the edge of	advanced	…の瀬戸際で
+on the verge of	advanced	今にも…しようとして
+for example	basic	例えば
+for instance	standard	例えば
+for the first time	basic	初めて
+for a while	basic	しばらくの間
+for good	advanced	永久に
+for sure	standard	確かに
+for free	basic	無料で
+for nothing	advanced	無料で / むだに
+for oneself	standard	自分で / 自分のために
+for the sake of	advanced	…のために
+for the purpose of	advanced	…の目的で
+for fear of	advanced	…を恐れて
+for the time being	advanced	当分の間
+for the most part	advanced	大部分は
+for ages	standard	長い間
+for a change	standard	気分転換に
+by the way	basic	ところで
+by chance	standard	偶然に
+by accident	standard	偶然に
+by mistake	standard	誤って
+by oneself	basic	一人で,独力で
+by no means	advanced	決して…ない
+by all means	advanced	ぜひどうぞ / 必ず
+by means of	advanced	…によって
+by heart	standard	暗記して
+by far	advanced	はるかに
+by and large	advanced	概して
+by way of	advanced	…経由で / …として
+by the time	standard	…する時までに
+no longer	standard	もはや…ない
+not always	standard	必ずしも…とは限らない
+not at all	basic	全く…ない / どういたしまして
+not ... any longer	standard	もはや…ない
+not ... until	standard	…して初めて…する
+no more than	advanced	わずか…だけ
+no less than	advanced	…も(多く)
+not more than	advanced	多くても
+not less than	advanced	少なくとも
+no sooner ... than	advanced	…するとすぐに
+hardly ... when	advanced	…するとすぐに
+of course	basic	もちろん
+of importance	advanced	重要な
+of use	advanced	役に立つ
+so far	standard	今までのところ
+so far as	advanced	…する限りでは
+more and more	basic	ますます
+more or less	advanced	多かれ少なかれ,だいたい
+more than	basic	…より多い / …以上に
+less than	basic	…未満
+sooner or later	standard	遅かれ早かれ
+little by little	standard	少しずつ
+step by step	standard	一歩ずつ
+one by one	basic	1つずつ
+side by side	standard	並んで
+day by day	standard	日ごとに
+day after day	standard	来る日も来る日も
+each other	basic	お互い
+one another	standard	お互い
+as a result	standard	その結果
+as a result of	standard	…の結果として
+as a matter of fact	standard	実は
+as usual	basic	いつものように
+as a whole	advanced	全体として
+as a rule	advanced	概して
+as for	standard	…について言えば
+as to	advanced	…に関して
+as is often the case with	advanced	…にはよくあることだが
+as a consequence	advanced	その結果
+as good as	advanced	…も同然
+as many as	standard	…もの数の
+as much as	standard	…と同じだけ / …もの量の
+as ... as possible	basic	できるだけ…
+as ... as ever	advanced	相変わらず…
+right away	basic	すぐに
+right now	basic	今すぐ
+these days	basic	近頃は
+from now on	standard	今後は
+from time to time	standard	時々
+from A to B	basic	AからBまで
+up to	standard	…まで / …次第で
+up to date	advanced	最新の
+out of date	advanced	時代遅れの
+out of	basic	…から外へ / …のうちで
+out of order	standard	故障して
+out of control	standard	制御できなくて
+out of sight	advanced	見えない所に
+out of the question	advanced	問題外の,不可能な
+out of breath	advanced	息を切らして
+out of work	advanced	失業して
+a lot of	basic	たくさんの
+lots of	basic	たくさんの
+a number of	standard	多くの / いくつかの
+the number of	standard	…の数
+a great deal of	standard	多量の
+a large amount of	standard	多量の
+a couple of	basic	2つの / いくつかの
+plenty of	standard	たくさんの
+a variety of	standard	さまざまな
+a kind of	basic	一種の
+a piece of	basic	1つの,1枚の
+a pair of	basic	1組の
+a few	basic	少しの(数)
+a little	basic	少しの(量)
+quite a few	standard	かなり多くの
+a bit	basic	少し
+such as	basic	…のような,例えば
+so to speak	advanced	いわば
+to be honest	standard	正直に言うと
+to tell the truth	standard	実を言うと
+to begin with	standard	まず第一に
+to make matters worse	advanced	さらに悪いことに
+strictly speaking	advanced	厳密に言えば
+generally speaking	standard	一般的に言えば
+frankly speaking	standard	率直に言えば
+judging from	advanced	…から判断すると
+needless to say	standard	言うまでもなく
+not to mention	advanced	…は言うまでもなく
+to say nothing of	advanced	…は言うまでもなく
+let alone	advanced	…は言うまでもなく
+regardless of	advanced	…にかかわらず
+apart from	advanced	…は別として
+aside from	advanced	…は別として
+along with	standard	…と一緒に
+together with	standard	…と一緒に
+with regard to	advanced	…に関して
+with respect to	advanced	…に関して
+when it comes to	standard	…のことになると
+compared with	standard	…と比べると
+compared to	standard	…と比べると
+prior to	advanced	…より前に
+next to	basic	…の隣に
+close to	basic	…の近くに
+far from	standard	…から遠い / 決して…ない
+contrary to	advanced	…に反して
+except for	standard	…を除いて
+but for	advanced	…がなければ
+without fail	advanced	必ず
+on the condition that	advanced	…という条件で
+in that	advanced	…という点で
+now that	standard	今や…だから
+once in a while	standard	時々
+every other day	standard	1日おきに
+every time	basic	…するたびに
+the other day	standard	先日
+one day	basic	ある日
+some day	basic	いつか
+the day after tomorrow	basic	明後日
+the day before yesterday	basic	一昨日
+before long	standard	まもなく
+long ago	basic	ずっと前に
+so long as	advanced	…する限り
+over and over again	standard	何度も
+again and again	basic	何度も
+here and there	standard	あちこちに
+now and then	standard	時々
+first of all	basic	まず第一に
+last but not least	advanced	最後になったが大事なことに
+what is more	advanced	その上
+what is worse	advanced	さらに悪いことに
+that is to say	advanced	すなわち
+that is	standard	すなわち
+or so	standard	…くらい
+and so on	basic	など
+and yet	standard	それなのに
+even so	standard	たとえそうでも
+if any	advanced	もしあれば
+if anything	advanced	どちらかと言えば
+if only	advanced	…でさえあればなあ
+as it were	advanced	いわば
+so to say	advanced	いわば
+add up	standard	合計する / つじつまが合う
+add to	standard	…を増やす
+add A to B	basic	AをBに加える
+account for	advanced	…を説明する / (割合)を占める
+act on	advanced	…に従って行動する / …に作用する
+aim at	standard	…をねらう
+allow for	advanced	…を考慮に入れる
+amount to	advanced	(合計)…に達する
+answer for	advanced	…の責任を負う
+appeal to	advanced	…に訴える / …の心に訴える
+arrive at	basic	…に到着する / (結論)に達する
+ask after	advanced	…の安否を尋ねる
+attend to	advanced	…に注意を払う / …の世話をする
+back up	standard	…を支援する / (データ)を保存する
+bear in mind	advanced	…を心に留める
+bear A in mind	advanced	Aを心に留める
+beat around the bush	advanced	遠回しに言う
+believe in	standard	…の存在を信じる / …を信頼する
+blow up	standard	爆発する / …を爆破する
+blow out	basic	(火)を吹き消す
+boil down to	advanced	要するに…ということになる
+break the ice	advanced	打ち解けた雰囲気を作る
+brush up	standard	(技能)をやり直して磨く
+build up	standard	…を築き上げる
+burn down	standard	全焼する
+burst into tears	advanced	急に泣き出す
+burst out laughing	advanced	急に笑い出す
+calm down	basic	落ち着く
+check in	basic	宿泊・搭乗の手続きをする
+check out	standard	精算して出る / …を調べる
+cheer up	basic	元気づける,元気を出す
+clean up	basic	きれいに片付ける
+clear up	standard	(天気が)晴れ上がる / …を解決する
+close down	standard	閉鎖する
+come close to	advanced	もう少しで…しそうになる
+count for	advanced	…の価値がある
+cross out	standard	…を線を引いて消す
+cut down	standard	…を切り倒す / …を減らす
+cut down on	standard	…を減らす
+cut off	standard	…を切り取る / …を遮断する
+cut in	advanced	口をはさむ / 割り込む
+die down	advanced	静まる,弱まる
+dispose of	advanced	…を処分する
+do up	advanced	(ボタン)を留める
+drop by	standard	ちょっと立ち寄る
+drop in	standard	ちょっと立ち寄る
+drop out	standard	中退する,脱落する
+drop off	standard	(人)を車から降ろす / 居眠りする
+dress up	standard	着飾る
+eat out	basic	外食する
+end up	standard	最後には…になる
+fall asleep	basic	眠り込む
+fall behind	standard	遅れをとる
+fall down	basic	倒れる
+fall in love with	basic	…に恋をする
+fall off	standard	落ちる / 減少する
+fall on	advanced	(日付が)…に当たる
+fall out	advanced	抜け落ちる / 仲たがいする
+fall short of	advanced	…に達しない
+fall through	advanced	(計画が)失敗に終わる
+feel at home	standard	くつろぐ
+find fault with	advanced	…のあら探しをする
+get the better of	advanced	…に勝つ
+get the hang of	advanced	…のこつをつかむ
+give A a ride	standard	Aを車に乗せる
+go to bed	basic	寝る
+grow up	basic	成長する,大人になる
+hang on	standard	しっかりつかまる / (電話を切らずに)待つ
+hang out	standard	(友達と)遊ぶ,ぶらつく
+hang up	basic	電話を切る / …を掛ける
+head for	standard	…に向かう
+help oneself to	standard	…を自由に取って食べる
+hit on	advanced	…をふと思いつく
+hurry up	basic	急ぐ
+jot down	advanced	…を書き留める
+keep off	advanced	…に近づかない
+kill time	standard	時間をつぶす
+knock down	standard	…を打ち倒す / …を取り壊す
+lay off	advanced	…を一時解雇する
+lay out	advanced	…を設計する / …を並べる
+leave behind	standard	…を置き忘れる / …を置き去りにする
+leave out	standard	…を省く
+leave A alone	standard	Aをそっとしておく
+let down	standard	…をがっかりさせる
+let go of	standard	…を放す
+let in	standard	…を中に入れる
+lie down	basic	横になる
+line up	basic	一列に並ぶ
+live on	standard	…を食べて生きる / …で生活する
+live up to	advanced	(期待)に応える
+lose one's temper	advanced	かっとなる
+lose sight of	advanced	…を見失う
+lose weight	basic	体重が減る,やせる
+major in	standard	…を専攻する
+make way for	advanced	…に道をあける
+mix up	standard	…を混同する
+move on	standard	次に進む
+nod off	advanced	居眠りする
+note down	standard	…を書き留める
+open up	standard	心を開く / …を開放する
+pass away	standard	亡くなる
+pass by	basic	通り過ぎる
+pass on	standard	…を伝える
+pay back	standard	(借金)を返す
+pay for	basic	…の代金を払う / …の報いを受ける
+pay off	advanced	(借金)を完済する / 報われる
+play a role in	standard	…で役割を果たす
+play a part in	standard	…で役割を果たす
+point to	standard	…を指し示す
+pull down	standard	…を取り壊す
+pull up	standard	(車が)止まる
+pull over	standard	車を道路わきに寄せる
+put through	advanced	(電話)をつなぐ
+reach out for	advanced	…に手を伸ばす
+read through	standard	…を読み通す
+rule out	advanced	…を除外する
+run after	standard	…を追いかける
+run for	advanced	…に立候補する
+run through	advanced	…にざっと目を通す
+see off	standard	…を見送る
+see to	advanced	…を引き受ける,…に気を配る
+see to it that	advanced	必ず…するよう取り計らう
+sell out	standard	売り切れる
+send for	advanced	…を呼びにやる
+settle down	standard	落ち着く / 定住する
+shake hands with	basic	…と握手する
+show in	advanced	…を中へ案内する
+shut down	standard	…を閉鎖する / (機械)を止める
+sign up for	standard	…に申し込む,登録する
+sit down	basic	座る
+sit up	standard	夜ふかしする / きちんと座る
+slow down	basic	速度を落とす
+sort out	advanced	…を整理する,解決する
+speak up	standard	大きな声で話す / はっきり意見を言う
+speak ill of	advanced	…の悪口を言う
+speak well of	advanced	…をよく言う
+stay up	standard	寝ずに起きている
+stick to	standard	…に固執する,…を守る
+sum up	advanced	…を要約する
+switch off	basic	(電気など)を消す
+switch on	basic	(電気など)をつける
+take a seat	basic	座る
+take a walk	basic	散歩する
+talk A into doing	advanced	Aを説得して…させる
+talk A out of doing	advanced	Aを説得して…をやめさせる
+tear down	advanced	…を取り壊す
+tear up	advanced	…をずたずたに破る
+think up	advanced	…を考え出す
+throw away	basic	…を捨てる
+try on	basic	…を試着する
+try out	standard	…を試してみる
+wake up	basic	目を覚ます
+watch out	basic	気をつける
+watch out for	standard	…に気をつける
+wear out	standard	すり切れる / …を疲れ果てさせる
+wipe out	advanced	…を一掃する,全滅させる
+work on	standard	…に取り組む
+write down	basic	…を書き留める
+yield to	advanced	…に屈する,譲る
+cut A short	advanced	Aを短く切り上げる
+catch a cold	basic	風邪をひく
+catch sight of	advanced	…を見つける
+catch one's eye	advanced	…の目にとまる
+change one's mind	standard	考えを変える
+do one's homework	basic	宿題をする
+draw attention to	advanced	…に注意を引く
+earn a living	standard	生計を立てる
+fall in with	advanced	…に同意する / …と偶然出会う
+feel free to	standard	遠慮なく…する
+go so far as to	advanced	…しさえする
+have a hard time	standard	苦労する
+keep A waiting	standard	Aを待たせる
+lose touch with	standard	…と連絡が途絶える
+make a fool of	advanced	…をばかにする
+make believe	advanced	…のふりをする
+make an appointment	standard	会う約束をする
+make a reservation	basic	予約する
+make a speech	standard	演説する
+pay a visit to	standard	…を訪問する
+run the risk of	advanced	…の危険を冒す
+set fire to	advanced	…に火をつける
+take a chance	standard	一か八かやってみる
+take a picture	basic	写真を撮る
+take action	standard	行動を起こす
+take a risk	standard	危険を冒す
+take steps	advanced	手段を講じる
+take measures	advanced	対策をとる
+take medicine	basic	薬を飲む
+take responsibility for	standard	…の責任を取る
+take a deep breath	standard	深呼吸する
+throw a party	standard	パーティーを開く
+tell a lie	basic	うそをつく
+tell the truth	basic	本当のことを言う
+burst into	advanced	急に…しだす / …に乱入する
+cannot stand	standard	…に我慢できない
+get A to do	standard	Aに…してもらう
+have A do	standard	Aに…してもらう
+let A know	basic	Aに知らせる
+make A do	standard	Aに…させる
+help A do	basic	Aが…するのを手伝う
+ask A to do	basic	Aに…するよう頼む
+tell A to do	basic	Aに…するよう言う
+want A to do	basic	Aに…してほしい
+encourage A to do	standard	Aに…するよう励ます
+allow A to do	standard	Aが…するのを許す
+enable A to do	advanced	Aが…できるようにする
+force A to do	standard	Aに無理に…させる
+persuade A to do	advanced	Aを説得して…させる
+remind A to do	standard	Aに…することを思い出させる
+warn A to do	advanced	Aに…するよう警告する
+expect A to do	standard	Aが…すると期待する
+cause A to do	advanced	Aに…させる
+urge A to do	advanced	Aに…するよう強く促す
+leave A to B	advanced	AをBに任せる
+devote A to B	advanced	AをBにささげる
+apply A to B	advanced	AをBに当てはめる
+associate A with B	advanced	AでBを連想する
+connect A with B	advanced	AをBと結びつける
+combine A with B	advanced	AとBを組み合わせる
+equip A with B	advanced	AにBを備え付ける
+fill A with B	standard	AをBで満たす
+present A with B	advanced	AにBを贈る
+charge A with B	advanced	AをBの罪で告発する
+confuse A with B	advanced	AをBと混同する
+substitute A for B	advanced	Bの代わりにAを使う
+search A for B	advanced	Bを求めてAを探す
+take A to B	basic	AをBに連れて行く
+bring A to B	basic	AをBに持ってくる
+introduce A to B	basic	AをBに紹介する
+explain A to B	standard	AをBに説明する
+add up to	advanced	合計…になる
+look up A in B	standard	AをBで調べる

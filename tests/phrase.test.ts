@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { isPhrase, normalizeTerm, wordId } from '../src/types.ts';
-import { lookup, suggest } from '../src/dict.ts';
+import { examplesFor, lookup, suggest } from '../src/dict.ts';
 import { speechText } from '../src/speech.ts';
 import { buildPrompt } from '../api/_core.ts';
 
@@ -58,4 +58,17 @@ test('speechText: A・B などの空欄は読まない', () => {
 test('buildPrompt: 熟語のときだけ熟語として使う指示を足す', () => {
   assert.match(buildPrompt('give up', ['あきらめる']), /熟語なので/);
   assert.doesNotMatch(buildPrompt('abandon', ['捨てる']), /熟語なので/);
+});
+
+test('定番熟語: レベルが付き、約1000件ある / 意味のずれる例文はアプリの例文に置き換わる', async () => {
+  const core = fs.readFileSync('data/phrases-core.tsv', 'utf8').split('\n').filter((l) => l.trim() && !l.startsWith('#'));
+  assert.ok(core.length >= 800 && core.length <= 1200, String(core.length));
+  assert.equal((await lookup('give up'))![6], 1);
+  assert.equal((await lookup('give rise to'))![6], 3);
+  // 「come up with」は Tatoeba だと別の意味の文が当たるので、アプリで作った例文になる
+  const ex = await examplesFor('come up with');
+  assert.equal(ex[0][2], 'a');
+  assert.match(ex[0][0], /came up with/);
+  // Tatoeba で合うものはそのまま
+  assert.equal((await examplesFor('look forward to'))[0][2], undefined);
 });

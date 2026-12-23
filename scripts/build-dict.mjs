@@ -13,10 +13,11 @@
 //   jwn/index.verb, index.adv, index.adj : WordNet 3.0 (WordNet License) の索引。日本語 WordNet が 3.0 の番号を使うため
 //                           wordnet-db(3.1)とは別に置く。nltk_data の corpora/wordnet.zip に入っている
 // リポジトリ内のデータ:
-//   data/phrases-core.tsv : 大学受験までの定番熟語と意味(このアプリのために作成)。辞書の熟語より優先する
+//   data/phrases-core.tsv : 大学受験までの定番熟語・レベル・意味(このアプリのために作成)。辞書の熟語より優先する
+//   data/phrases-examples.tsv : Tatoeba に合う例文が無い定番熟語の例文と和訳(このアプリのために作成)
 //
 // 出力: public/dict/<頭文字>.json
-//   各要素 = [単語, 意味(" / "区切り), 発音記号, カタカナ読み, 例文(WordNet・英文のみ), 頻度順位(0=不明)]
+//   各要素 = [単語, 意味(" / "区切り), 発音記号, カタカナ読み, 例文(WordNet・英文のみ), 頻度順位(0=不明), 熟語のレベル(定番熟語のみ。1〜3)]
 // 出力: public/ex/<小文字の頭2文字>.json  (Tatoeba の例文)
 //   { 単語(小文字): [[英文, 和文], ...最大3件] }
 
@@ -236,20 +237,33 @@ const existing = new Set();
 for (const entries of buckets.values()) for (const e of entries) existing.add(e[0].toLowerCase());
 
 // 1. 定番熟語(既にある見出しは意味を置き換える)
-const coreRank = new Map(); // 熟語(小文字) → 定番熟語の並び順
+const coreRank = new Map(); // 熟語(小文字) → 候補の順位
+const coreLevel = new Map(); // 熟語(小文字) → レベル(1 = basic, 2 = standard, 3 = advanced)
+const LEVEL = { basic: 1, standard: 2, advanced: 3 };
+// レベルごとの順位の始まり。basic はよく使う単語と同じくらい上に、advanced は少し下に出す
+const LEVEL_RANK = { 1: 1500, 2: 4000, 3: 9000 };
 const coreLines = fs
   .readFileSync(path.resolve('data/phrases-core.tsv'), 'utf8')
   .split('\n')
   .filter((l) => l.trim() && !l.startsWith('#'));
 for (const line of coreLines) {
-  const [phrase, meaning] = line.split('\t').map((x) => x.trim());
-  if (!phrase || !meaning) continue;
+  const [phrase, levelName, meaning] = line.split('\t').map((x) => x.trim());
+  const level = LEVEL[levelName];
+  if (!phrase || !meaning || !level) throw new Error(`phrases-core.tsv の書式が違う: ${line}`);
   const lower = phrase.toLowerCase();
-  coreRank.set(lower, coreRank.size);
+  if (coreRank.has(lower)) continue;
+  coreRank.set(lower, LEVEL_RANK[level]++);
+  coreLevel.set(lower, level);
   const entries = buckets.get(lower[0]) ?? [];
   const i = entries.findIndex((e) => e[0].toLowerCase() === lower);
-  if (i >= 0) entries[i][1] = meaning;
-  else addEntry(phraseEntry(phrase, meaning));
+  if (i >= 0) {
+    entries[i][1] = meaning;
+    entries[i][6] = level;
+  } else {
+    const e = phraseEntry(phrase, meaning);
+    e[6] = level;
+    addEntry(e);
+  }
   existing.add(lower);
 }
 
@@ -355,13 +369,22 @@ if (fs.existsSync(pairsFile)) {
     a: "(?:[a-z']+ ){0,2}[a-z']+",
     b: "(?:[a-z']+ ){0,2}[a-z']+",
   };
-  const placeholder = (w, x, i) => (x === "one's" || x === 'oneself' ? true : (x === 'a' || x === 'b') && slotted.has(w) && i > 0);
+  SLOT['...'] = "(?:[a-z']+ ){0,3}[a-z']+";
+  SLOT.doing = '[a-z]+ing';
+  SLOT.do = "[a-z']+";
+  const placeholder = (w, x, i, parts) => {
+    if (x === "one's" || x === 'oneself' || x === '...' || x === 'doing') return true;
+    if ((x === 'a' || x === 'b') && slotted.has(w)) return i > 0;
+    // 「ask A to do」「make A do」の do は動詞の原形が入る空欄
+    if (x === 'do') return i > 0 && (parts[i - 1] === 'to' || slotted.has(w));
+    return false;
+  };
   const slotted = new Set(); // A / B を含む熟語(辞書の見出しは大文字のまま)
   for (const entries of buckets.values()) for (const e of entries) if (/ [AB](?: |$)/.test(e[0])) slotted.add(e[0].toLowerCase());
   const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   for (const w of allWords) {
     const parts = w.split(/\s+/);
-    if (!parts.every((x) => /^[a-z]+(?:'[a-z]+)?$/.test(x))) continue;
+    if (!parts.every((x) => /^[a-z]+(?:'[a-z]+)?$/.test(x) || x === '...')) continue;
     let cand;
     let skip;
     if (parts.length === 1) {
@@ -373,7 +396,7 @@ if (fs.existsSync(pairsFile)) {
       const first = forms(parts[0]);
       const rest = parts
         .slice(1)
-        .map((x, i) => (placeholder(w, x, i + 1) ? SLOT[x] : esc(x)))
+        .map((x, i) => (placeholder(w, x, i + 1, parts) ? SLOT[x] : esc(x)))
         .join(' ');
       skip = new Set([...first, ...parts]);
       const re = new RegExp(`\\b(?:${first.join('|')}) ${rest}\\b`, 'i');
@@ -388,6 +411,22 @@ if (fs.existsSync(pairsFile)) {
       .map(({ p }) => [p.en, p.ja]);
     tatoeba.set(w, best);
   }
+  // Tatoeba に合う例文が無い・意味がずれている定番熟語は、このアプリで作った例文を使う(3つ目の要素 'a' で出どころを示す)
+  const ownFile = path.resolve('data/phrases-examples.tsv');
+  let own = 0;
+  if (fs.existsSync(ownFile)) {
+    for (const line of fs.readFileSync(ownFile, 'utf8').split('\n')) {
+      if (!line.trim() || line.startsWith('#')) continue;
+      const [phrase, en, ja] = line.split('\t').map((x) => x.trim());
+      const lower = phrase.toLowerCase();
+      if (!en || !ja) continue;
+      tatoeba.set(lower, [[en, ja, 'a']]);
+      own++;
+    }
+  }
+  const noExample = [...coreRank.keys()].filter((w) => !tatoeba.has(w));
+  console.log(`定番熟語の例文: アプリで作成 ${own} / 例文なし ${noExample.length}`);
+  fs.writeFileSync(path.join(SRC, 'no-example.txt'), noExample.join('\n'));
   // 頭2文字ごとにファイルを分ける(必要な分だけ読み込むため)
   const EX_OUT = path.resolve('public/ex');
   fs.rmSync(EX_OUT, { recursive: true, force: true });
@@ -416,7 +455,7 @@ if (fs.existsSync(pairsFile)) {
     const kept = entries.filter((e) => {
       const lower = e[0].toLowerCase();
       if (!lower.includes(' ')) return true;
-      if (coreRank.has(lower)) e[5] = 2000 + coreRank.get(lower);
+      if (coreRank.has(lower)) e[5] = coreRank.get(lower);
       // 大文字で始まる見出し(「A level」「Academy Award」などの固有名詞)は、文中の偶然の一致で数えてしまうので順位を付けない
       else if (otherRank.has(lower) && !/^[A-Z]/.test(e[0])) e[5] = otherRank.get(lower);
       if (wnPhrases.has(lower) && !(counts.get(lower) > 0)) {

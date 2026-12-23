@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { aiAvailable, generateExample } from './store';
-import type { ExamplePair, ExampleSource } from './types';
+import { pairSource, type ExamplePair, type ExampleSource } from './types';
 
 export interface ExampleValue {
   en: string;
@@ -43,19 +43,23 @@ export default function ExampleField({ word, meanings, choices, value, onChange 
       <h3 className="label">例文</h3>
       {choices.length > 0 && (
         <div className="ex-choices">
-          {choices.map(([en, ja]) => (
+          {choices.map((pair) => (
             <button
-              key={en}
-              className={value.en === en ? 'ex-choice on' : 'ex-choice'}
-              onClick={() => onChange({ en, ja, source: 'tatoeba' })}
+              key={pair[0]}
+              className={value.en === pair[0] ? 'ex-choice on' : 'ex-choice'}
+              onClick={() => onChange({ en: pair[0], ja: pair[1], source: pairSource(pair) })}
             >
-              <span className="ex-en">{en}</span>
-              <span className="ex-ja">{ja}</span>
+              <span className="ex-en">{pair[0]}</span>
+              <span className="ex-ja">{pair[1]}</span>
             </button>
           ))}
-          <p className="credit">
-            例文: <a href="https://tatoeba.org/" target="_blank" rel="noreferrer">Tatoeba</a> (CC BY 2.0 FR)
-          </p>
+          {choices.some((p) => pairSource(p) === 'tatoeba') ? (
+            <p className="credit">
+              例文: <a href="https://tatoeba.org/" target="_blank" rel="noreferrer">Tatoeba</a> (CC BY 2.0 FR)
+            </p>
+          ) : (
+            <p className="credit">例文: このアプリで作成</p>
+          )}
         </div>
       )}
 

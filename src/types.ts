@@ -61,13 +61,18 @@ export interface StudentLink {
 }
 
 // tatoeba: Tatoeba の対訳例文 / wordnet: WordNet の英文のみの例文 / ai: AI で作成 / manual: 自分で入力
-export type ExampleSource = 'tatoeba' | 'wordnet' | 'ai' | 'manual';
+// app = 辞書に収録した、このアプリで作った例文(Tatoeba に合う例文が無い熟語用)
+export type ExampleSource = 'tatoeba' | 'wordnet' | 'ai' | 'manual' | 'app';
 
 // 例文1件 [英文, 和訳]
-export type ExamplePair = [string, string];
+// [英文, 和訳] は Tatoeba の例文。3つ目が 'a' のものはこのアプリで作った例文
+export type ExamplePair = [string, string] | [string, string, 'a'];
+export const pairSource = (p: ExamplePair): ExampleSource => (p[2] === 'a' ? 'app' : 'tatoeba');
 
 // 辞書の1項目: [単語, 意味(" / "区切り), 発音記号, カタカナ読み, 例文, 頻度順位(0=不明)]
-export type DictEntry = [string, string, string, string, string, number];
+// [見出し, 意味, 発音記号, カタカナ, 例文(英文), 頻度順位, 定番熟語のレベル(1 = 基本, 2 = 標準, 3 = 発展)]
+export type DictEntry = [string, string, string, string, string, number, (1 | 2 | 3)?];
+export const LEVEL_LABEL = { 1: '基本', 2: '標準', 3: '発展' } as const;
 
 // 単語 → ID。大文字小文字と余分な空白の違いを無視し、Firestore の ID に使えない "/" を置換する
 // 入力された英単語・熟語の表記をそろえる: 前後と連続する空白、全角空白、曲がった引用符(’)、全角の～
