@@ -9,6 +9,7 @@ export interface WordLike {
 export interface GoalLike {
   lastDay?: string;
   streak?: number;
+  dailySets?: number; // 自分で決めた1日の目標セット数(src/goal.ts の goalTarget と同じ扱い)
 }
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -40,6 +41,11 @@ export function reminder(review: number, goal: GoalLike | undefined, now = new D
   const streak = goal?.lastDay === yesterday ? (goal.streak ?? 0) : 0;
   return {
     title: `今日の復習が ${review} 語ある`,
-    body: streak > 0 ? `今日の目標を達成して ${streak + 1} 日連続にしよう 🔥` : '1セット(5枚)だけでも学習しよう',
+    body:
+      streak > 0
+        ? `今日の目標を達成して ${streak + 1} 日連続にしよう 🔥`
+        : goal?.dailySets === 1
+          ? '1セット(5枚)で今日の目標を達成できる'
+          : '1セット(5枚)だけでも学習しよう',
   };
 }

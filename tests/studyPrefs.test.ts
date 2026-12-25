@@ -10,8 +10,8 @@ const mem = () => {
 test('前回の選択をアカウントごとに保存して読み出す', () => {
   const s = mem();
   assert.deepEqual(loadPrefs('u1', s), DEFAULT_PREFS);
-  savePrefs('u1', { scope: 'f1', kind: 'weak' }, s);
-  assert.deepEqual(loadPrefs('u1', s), { scope: 'f1', kind: 'weak' });
+  savePrefs('u1', { scope: 'f1', kind: 'weak', autoSpeak: false }, s);
+  assert.deepEqual(loadPrefs('u1', s), { scope: 'f1', kind: 'weak', autoSpeak: false });
   assert.deepEqual(loadPrefs('u2', s), DEFAULT_PREFS); // 別のアカウントには引き継がない
 });
 
@@ -19,10 +19,10 @@ test('壊れた値・知らない値は既定に戻す', () => {
   const s = mem();
   s.m.set('tangocho-study-prefs:u1', '{not json');
   assert.deepEqual(loadPrefs('u1', s), DEFAULT_PREFS);
-  s.m.set('tangocho-study-prefs:u1', JSON.stringify({ scope: 5, kind: 'hard' }));
+  s.m.set('tangocho-study-prefs:u1', JSON.stringify({ scope: 5, kind: 'hard', autoSpeak: 'yes' }));
   assert.deepEqual(loadPrefs('u1', s), DEFAULT_PREFS);
   s.m.set('tangocho-study-prefs:u1', JSON.stringify({ scope: 'none', kind: 'review' }));
-  assert.deepEqual(loadPrefs('u1', s), { scope: 'none', kind: 'review' });
+  assert.deepEqual(loadPrefs('u1', s), { scope: 'none', kind: 'review', autoSpeak: true });
 });
 
 test('削除されたフォルダは「すべて」として扱う', () => {

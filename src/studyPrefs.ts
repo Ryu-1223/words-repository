@@ -8,8 +8,9 @@ export type Kind = (typeof KINDS)[number];
 export interface StudyPrefs {
   scope: string; // 'all' | 'none' | フォルダの id
   kind: Kind;
+  autoSpeak: boolean; // 新しいカードが出たら発音を自動で1回再生する
 }
-export const DEFAULT_PREFS: StudyPrefs = { scope: 'all', kind: 'auto' };
+export const DEFAULT_PREFS: StudyPrefs = { scope: 'all', kind: 'auto', autoSpeak: true };
 
 const key = (uid: string | null) => `tangocho-study-prefs:${uid ?? 'local'}`;
 
@@ -20,6 +21,7 @@ export function loadPrefs(uid: string | null, storage: Pick<Storage, 'getItem'> 
     return {
       scope: typeof v?.scope === 'string' && v.scope.length > 0 && v.scope.length <= 200 ? v.scope : DEFAULT_PREFS.scope,
       kind: KINDS.includes(v?.kind as Kind) ? (v!.kind as Kind) : DEFAULT_PREFS.kind,
+      autoSpeak: typeof v?.autoSpeak === 'boolean' ? v.autoSpeak : DEFAULT_PREFS.autoSpeak,
     };
   } catch {
     return { ...DEFAULT_PREFS };

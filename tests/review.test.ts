@@ -30,3 +30,8 @@ test('通知の文面', () => {
   // 日本時間の日付: UTC 16:00 は翌日
   assert.equal(jstKey(new Date('2026-12-20T16:00:00Z')), '2026-12-21');
 });
+
+test('reminder: 目標が1セットの人には達成できることを伝える', () => {
+  const now = new Date('2026-12-20T09:00:00Z');
+  assert.equal(reminder(3, { lastDay: '2026-12-10', streak: 5, dailySets: 1 }, now)?.body, '1セット(5枚)で今日の目標を達成できる');
+});

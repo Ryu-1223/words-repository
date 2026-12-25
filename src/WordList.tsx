@@ -79,7 +79,7 @@ export default function WordList({ words, uid, viewer = 'student', goal, showGoa
 
   return (
     <section className="panel">
-      {showGoal && <GoalCard goal={goal} />}
+      {showGoal && <GoalCard goal={goal} editable={viewer !== 'teacher'} uid={uid} />}
       <div className="list-head">
         <h2 className="title">単語帳</h2>
         <span className="muted">{words.length} 語</span>

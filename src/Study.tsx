@@ -56,10 +56,36 @@ export default function Study({ words, uid, goal, onAdd }: Props) {
   const drag = useRef<{ x: number; y: number; dx: number; moved: boolean } | null>(null);
 
   const current = queue?.[0] ?? null;
+
+  // ---------- 発音の自動再生 ----------
+  // カードが1枚出るたびに shown を1増やし、その回の発音を1回だけ再生する
+  // (間違えて同じカードが後ろから戻ってきたときも、出るたびに1回)。
+  // 裏返し・スワイプの途中では再生しない。🔊 ボタンは speak() が前の読み上げを止めてから読むので重ならない
+  const [shown, setShown] = useState(0);
+  const spoken = useRef(-1); // 最後に自動再生した shown
+  const autoSpeak = canSpeak && prefs.autoSpeak;
+  useEffect(() => {
+    if (!autoSpeak || !current || leaving || spoken.current === shown) return;
+    spoken.current = shown;
+    speak(current.word);
+  }, [autoSpeak, current, shown, leaving]);
+  // 学習画面を離れたら読み上げを止める
+  useEffect(() => () => canSpeak ? window.speechSynthesis.cancel() : undefined, []);
+  // 「学習を始める」などのボタンを押した処理の中で最初のカードを読む。
+  // iPhone の Safari などは、利用者の操作の中で一度読み上げないと、その後の自動の読み上げを許さないため
+  const beginDeck = (deck: Word[]) => {
+    const next = shown + 1;
+    setShown(next);
+    if (autoSpeak && deck[0]) {
+      spoken.current = next;
+      speak(deck[0].word);
+    }
+  };
   const similar = useMemo(() => (current ? findSimilar(current, words, 3) : []), [current, words]);
 
   const start = () => {
     const deck = pickDeck(pool, DECK_SIZE);
+    beginDeck(deck);
     setQueue(deck);
     setTotal(deck.length);
     setMissed(new Set());
@@ -75,6 +101,7 @@ export default function Study({ words, uid, goal, onAdd }: Props) {
       const j = Math.floor(Math.random() * (i + 1));
       [deck[i], deck[j]] = [deck[j], deck[i]];
     }
+    beginDeck(deck);
     setQueue(deck);
     setTotal(deck.length);
     setMissed(new Set());
@@ -108,7 +135,7 @@ export default function Study({ words, uid, goal, onAdd }: Props) {
           dueAt: next.dueAt,
         });
         setQueue(queue.slice(1));
-        if (queue.length === 1) void saveGoal(uid, recordSet(goal)); // 全カード完了 = 1セット(1日の目標は goal.ts の DAILY_SETS セット)
+        if (queue.length === 1) void saveGoal(uid, recordSet(goal)); // 全カード完了 = 1セット(1日の目標は自分で決めたセット数。goal.ts の goalTarget)
       } else {
         setMissed(new Set(missed).add(current.id));
         setQueue([...queue.slice(1), current]);
@@ -116,6 +143,7 @@ export default function Study({ words, uid, goal, onAdd }: Props) {
       setFlipped(false);
       setDx(0);
       setLeaving(null);
+      setShown((n) => n + 1); // 次のカード(または後ろへ回した同じカード)が出る
     }, 220);
   };
 
@@ -174,7 +202,7 @@ export default function Study({ words, uid, goal, onAdd }: Props) {
   if (!queue) {
     return (
       <section className="panel empty">
-        <GoalCard goal={goal} />
+        <GoalCard goal={goal} editable uid={uid} />
         <h2 className="title">カード学習</h2>
         {folders.length > 0 && (
           <label className="scope">
@@ -207,6 +235,12 @@ export default function Study({ words, uid, goal, onAdd }: Props) {
           {Math.min(DECK_SIZE, pool.length)} 枚で一区切り。表の英語を見て意味を考え、タップで裏返して答え合わせをする。
           合っていたら右、間違っていたら左へスワイプ。自信がある単語は裏返さずにそのままスワイプしてもよい（理解度が大きく上がる）。全部のカードが無くなるまで繰り返す。
         </p>
+        {canSpeak && (
+          <label className="check-row small">
+            <input type="checkbox" checked={prefs.autoSpeak} onChange={(e) => update({ autoSpeak: e.target.checked })} />
+            カードが出たら発音を自動で再生する
+          </label>
+        )}
         <button className="btn primary" onClick={start} disabled={pool.length === 0}>
           学習を始める
         </button>

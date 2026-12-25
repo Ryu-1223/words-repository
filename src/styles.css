@@ -308,7 +308,10 @@ ul { list-style: none; }
 .goal-fire { font-size: 20px; align-self: center; }
 .goal-today { grid-area: today; font-size: 14px; }
 .goal-card.done .goal-today { color: var(--ok); }
-.goal-total { grid-area: total; font-size: 12px; }
+.goal-total { grid-area: total; font-size: 12px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.goal-edit { font-size: 12px; padding: 0; }
+.goal-picker { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+.goal-picker .field { width: auto; flex: 0 1 auto; padding: 6px 10px; }
 .tab { position: relative; }
 .tab-badge { position: absolute; top: 2px; left: 55%; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 11px; line-height: 18px; font-weight: 600; }
 .student-stats { margin-bottom: 0; padding-bottom: 6px; }
@@ -372,3 +375,6 @@ ul { list-style: none; }
 .list-head .link { white-space: nowrap; }
 .photo-pick .btn { white-space: nowrap; }
 .topbar .switch-link { margin-right: 10px; font-size: 14px; white-space: nowrap; }
+/* チェックボックスと説明を1行に並べる */
+.check-row { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.check-row input { width: 18px; height: 18px; }

@@ -1,11 +1,29 @@
-import { DAILY_SETS, goalView } from './goal';
+import { useState } from 'react';
+import { goalView, MAX_SETS, MIN_SETS, setDailySets } from './goal';
+import { saveGoal } from './store';
 import { isNew, isReview, lastStudied, weakest, effectiveLevel } from './srs';
 import LevelMeter from './LevelMeter';
 import type { GoalStats, Word } from './types';
 
 // 毎日の目標カード: 連続日数・今日の達成状況・累計日数
-export default function GoalCard({ goal, compact = false }: { goal: GoalStats | undefined; compact?: boolean }) {
+// editable のときは「目標を変える」から1日のセット数を自分で決められる(本人のプロフィールの goal.dailySets に保存)
+export default function GoalCard({
+  goal,
+  compact = false,
+  editable = false,
+  uid = null,
+}: {
+  goal: GoalStats | undefined;
+  compact?: boolean;
+  editable?: boolean;
+  uid?: string | null;
+}) {
   const g = goalView(goal);
+  const [editing, setEditing] = useState(false);
+  const choose = (n: number) => {
+    setEditing(false);
+    if (n !== g.target) void saveGoal(uid, setDailySets(goal, n));
+  };
   return (
     <div className={`goal-card ${g.doneToday ? 'done' : ''} ${compact ? 'compact' : ''}`}>
       <div className="goal-streak">
@@ -17,9 +35,31 @@ export default function GoalCard({ goal, compact = false }: { goal: GoalStats | 
       <div className="goal-today">{g.doneToday
           ? `今日の目標 達成 ✓（${g.todaySets} セット）`
           : g.todaySets > 0
-            ? `今日の目標: あと ${g.left} セット（${g.todaySets} / ${DAILY_SETS}）`
-            : `今日の目標: ${DAILY_SETS} セット学習する`}</div>
-      <div className="goal-total muted">累計 {g.totalDays} 日</div>
+            ? `今日の目標: あと ${g.left} セット（${g.todaySets} / ${g.target}）`
+            : `今日の目標: ${g.target} セット学習する`}</div>
+      <div className="goal-total muted">
+        累計 {g.totalDays} 日
+        {editable && !editing && (
+          <button className="link small goal-edit" onClick={() => setEditing(true)}>
+            目標を変える
+          </button>
+        )}
+      </div>
+      {editable && editing && (
+        <div className="goal-picker">
+          <span className="small">1日に</span>
+          <select className="field" value={g.target} onChange={(e) => choose(Number(e.target.value))} autoFocus>
+            {Array.from({ length: MAX_SETS - MIN_SETS + 1 }, (_, i) => MIN_SETS + i).map((n) => (
+              <option key={n} value={n}>
+                {n} セット（{n * 5} 枚）
+              </option>
+            ))}
+          </select>
+          <button className="link small" onClick={() => setEditing(false)}>
+            閉じる
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -58,7 +98,7 @@ export function StudentStats({ words, goal }: { words: Word[]; goal: GoalStats |
         </div>
         <div>
           <span className="muted">今日の目標</span>
-          <b>{g.doneToday ? `達成（${g.todaySets}）` : `未達成（${g.todaySets} / ${DAILY_SETS}）`}</b>
+          <b>{g.doneToday ? `達成（${g.todaySets} / ${g.target}）` : `未達成（${g.todaySets} / ${g.target}）`}</b>
         </div>
         <div>
           <span className="muted">復習待ち</span>
