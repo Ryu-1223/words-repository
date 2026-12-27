@@ -378,3 +378,15 @@ ul { list-style: none; }
 /* チェックボックスと説明を1行に並べる */
 .check-row { display: flex; align-items: center; gap: 8px; color: var(--muted); }
 .check-row input { width: 18px; height: 18px; }
+/* ヘッダー: 狭い画面では、タイトル行とボタン行の2段に折り返す。
+   バッジ・ボタン・リンクは途中で改行させず、長いユーザー名だけを「…」で省略する */
+.topbar { flex-wrap: wrap; gap: 6px 12px; }
+.topbar .brand { white-space: nowrap; }
+.topbar .badge { white-space: nowrap; display: inline-block; }
+.topbar .account { margin-left: auto; flex-wrap: wrap; justify-content: flex-end; row-gap: 4px; }
+.topbar .account > .link,
+.topbar .account > .btn { white-space: nowrap; flex: 0 0 auto; }
+.topbar .account .help-link,
+.topbar .account .switch-link { margin-right: 0; }
+.topbar .account .btn.small { max-width: 60vw; overflow: hidden; text-overflow: ellipsis; }
+.topbar .account .muted { max-width: 40vw; }
