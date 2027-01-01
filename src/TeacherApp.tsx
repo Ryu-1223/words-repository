@@ -6,7 +6,7 @@ import { isReview, lastStudied } from './srs';
 import type { User } from 'firebase/auth';
 import AddWord from './AddWord';
 import ImportLegacy from './ImportLegacy';
-import Help from './Help';
+import HelpLink from './HelpLink';
 import { accountLabel, SwitchLink, useOtherAccount } from './AccountSwitch';
 import WordList from './WordList';
 import {
@@ -32,7 +32,6 @@ interface Props {
 export default function TeacherApp({ user, profile }: Props) {
   const [students, setStudents] = useState<StudentLink[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
-  const [helpOpen, setHelpOpen] = useState(false); // 使い方
   const other = useOtherAccount(); // 自分の学習用の生徒アカウント(この端末に残してあるとき)
 
   useEffect(() => watchStudents(user.uid, setStudents), [user.uid]);
@@ -45,9 +44,7 @@ export default function TeacherApp({ user, profile }: Props) {
         </h1>
         <span className="account">
           <SwitchLink other={other} />
-          <button className="link help-link" onClick={() => setHelpOpen(true)}>
-            使い方
-          </button>
+          <HelpLink role="teacher" />
           <span className="muted">{profile.username}</span>
           <button
             className="link"
@@ -59,7 +56,6 @@ export default function TeacherApp({ user, profile }: Props) {
           </button>
         </span>
       </header>
-      {helpOpen && <Help role="teacher" onClose={() => setHelpOpen(false)} />}
       {selected ? (
         <StudentView teacherUid={user.uid} studentUid={selected} onBack={() => setSelected(null)} />
       ) : (

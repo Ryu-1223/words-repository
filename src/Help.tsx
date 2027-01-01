@@ -1,7 +1,29 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { markUpdatesSeen, UPDATES } from './updates';
 
-// 使い方ページ: 生徒向けと講師向けを切り替えて読む。文は短く、今の機能に合わせる
+// 使い方ページ: 生徒向け・講師向けの使い方と、アップデートのお知らせを切り替えて読む。文は短く、今の機能に合わせる
 type Who = 'student' | 'teacher';
+type Tab = Who | 'updates';
+
+// アップデートのお知らせ(src/updates.ts)
+function UpdatesList() {
+  return (
+    <>
+      {UPDATES.map((u) => (
+        <section className="help-item" key={u.date}>
+          <h3>
+            {u.title} <span className="muted small">{u.date.slice(0, 10).replace(/-/g, '/')}</span>
+          </h3>
+          <ul>
+            {u.items.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </>
+  );
+}
 
 // 1つの項目(見出し + 短い文の箇条書き)
 function Item({ title, children }: { title: string; children: React.ReactNode }) {
@@ -41,7 +63,9 @@ function StudentHelp() {
       </Item>
       <Item title="理解度と復習">
         <li>単語ごとに理解度（Lv 0〜7）がある。正解すると上がり、間違えると下がる。</li>
-        <li>理解度が上がるほど、次の復習までの日が延びる。しばらく学習しないと少し下がる。</li>
+        <li>最初のうちは上がりやすい。「学習中」の単語は、途中で間違えても最後に正解すれば1つ上がり、半日後にもう一度出る。</li>
+        <li>上に行くほど上がりにくい。「ほぼ定着」から上は、裏返さずに表のまま正解したときだけ上がる。</li>
+        <li>理解度が上がるほど、次の復習までの日が延びる（半日・1日・3日・1週間・2週間・1か月・2か月）。しばらく学習しないと少し下がる。</li>
         <li>「学習」のタブの数字は、今日の復習の数。</li>
       </Item>
       <Item title="今日の目標と連続記録">
@@ -101,8 +125,12 @@ function TeacherHelp() {
   );
 }
 
-export default function Help({ role, onClose }: { role: Who; onClose: () => void }) {
-  const [who, setWho] = useState<Who>(role);
+export default function Help({ role, start, onClose }: { role: Who; start?: Tab; onClose: () => void }) {
+  const [who, setWho] = useState<Tab>(start ?? role);
+  // お知らせを開いたら、見たことを覚えて印を消す
+  useEffect(() => {
+    if (who === 'updates') markUpdatesSeen();
+  }, [who]);
   return (
     <div className="sheet-back" onClick={onClose}>
       <div className="sheet help" role="dialog" aria-label="使い方" onClick={(e) => e.stopPropagation()}>
@@ -114,8 +142,11 @@ export default function Help({ role, onClose }: { role: Who; onClose: () => void
           <button className={who === 'teacher' ? 'on' : ''} onClick={() => setWho('teacher')}>
             先生の方
           </button>
+          <button className={who === 'updates' ? 'on' : ''} onClick={() => setWho('updates')}>
+            お知らせ
+          </button>
         </div>
-        {who === 'student' ? <StudentHelp /> : <TeacherHelp />}
+        {who === 'student' ? <StudentHelp /> : who === 'teacher' ? <TeacherHelp /> : <UpdatesList />}
         <div className="row end">
           <button className="btn primary" onClick={onClose}>
             閉じる

@@ -10,16 +10,42 @@ const w = (p: Partial<Word>): Word => ({
   correct: 0, wrong: 0, lastStudiedAt: 0, ...p,
 });
 
-test('表で正解は+2、裏で正解は+1、間違いは半減(最低1)', () => {
-  const base = w({ level: 3, dueAt: NOW });
-  assert.equal(nextState(base, 'front', NOW).level, 5);
-  assert.equal(nextState(base, 'back', NOW).level, 4);
-  assert.equal(nextState(base, 'missed', NOW).level, 1);
-  assert.equal(nextState(w({ level: 7, dueAt: NOW }), 'missed', NOW).level, 3);
-  assert.equal(nextState(w({}), 'missed', NOW).level, 1);
-  assert.equal(nextState(w({ level: 7, dueAt: NOW }), 'front', NOW).level, 7);
-  // 次の期限はレベルの間隔 (レベル5 = 15日)
-  assert.equal(nextState(base, 'front', NOW).dueAt, NOW + 15 * DAY);
+test('レベルの上がり方: 最初は上がりやすく、上ほど上がりにくい', () => {
+  const at = (level: number, o: 'front' | 'back' | 'missed') => nextState(w({ level, dueAt: NOW }), o, NOW).level;
+  // 表のまま正解: Lv3 までは +2、Lv4 からは +1
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map((l) => at(l, 'front')), [2, 3, 4, 5, 5, 6, 7, 7]);
+  // 裏を見て正解: Lv4 までは +1、Lv5 からはそのまま
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map((l) => at(l, 'back')), [1, 2, 3, 4, 5, 5, 6, 7]);
+  // 途中で間違えた: Lv0・1 は +1、Lv2 はそのまま、Lv3・4 は -1、Lv5 からは -2
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map((l) => at(l, 'missed')), [1, 2, 2, 2, 3, 3, 4, 5]);
+  assert.equal(nextState(w({}), 'missed', NOW).level, 1); // 未学習の単語
+  // 次の期限はレベルの間隔 (Lv1 = 半日、Lv5 = 14日)
+  assert.equal(nextState(w({}), 'missed', NOW).dueAt, NOW + 0.5 * DAY);
+  assert.equal(nextState(w({ level: 3, dueAt: NOW }), 'front', NOW).dueAt, NOW + 14 * DAY);
+});
+
+test('毎回1度間違えても、数日で定着中まで上がる / 定着には表のまま正解が要る', () => {
+  // 1日目に間違えながら覚え、その後は期限が来たら裏を見て正解する人
+  let x = w({});
+  let t = NOW;
+  const study = (o: 'front' | 'back' | 'missed') => {
+    const n = nextState(x, o, t);
+    x = { ...x, level: n.level, dueAt: n.dueAt, lastStudiedAt: t };
+    t = n.dueAt; // 期限が来た時点で次に学習する
+  };
+  study('missed'); // Lv1
+  study('missed'); // Lv2 (同じ日の夜)
+  study('back'); // Lv3
+  study('back'); // Lv4
+  assert.equal(x.level, 4);
+  assert.ok(x.lastStudiedAt - NOW <= 5 * DAY, String((x.lastStudiedAt - NOW) / DAY)); // 4日半ほどで定着中
+  study('back');
+  study('back');
+  study('back');
+  assert.equal(x.level, 5); // 裏を見ての正解だけでは Lv5 で止まる
+  study('front');
+  study('front');
+  assert.equal(x.level, 7);
 });
 
 test('期限超過で間隔1つ分ごとに1下がる', () => {
@@ -30,6 +56,10 @@ test('期限超過で間隔1つ分ごとに1下がる', () => {
   assert.equal(effectiveLevel(w({ level: 4, dueAt: NOW + DAY }), NOW), 4);
   // 忘却後のレベルから上げる
   assert.equal(nextState(x, 'back', NOW + 14 * DAY).level, 3);
+  // 間隔の短いレベルでも、下がるのは2日ごと(Lv2 の間隔は1日)
+  const y = w({ level: 2, dueAt: NOW });
+  assert.equal(effectiveLevel(y, NOW + 1.5 * DAY), 2);
+  assert.equal(effectiveLevel(y, NOW + 2 * DAY), 1);
 });
 
 test('既存データのレベル推定', () => {

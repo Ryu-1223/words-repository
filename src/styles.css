@@ -390,3 +390,6 @@ ul { list-style: none; }
 .topbar .account .switch-link { margin-right: 0; }
 .topbar .account .btn.small { max-width: 60vw; overflow: hidden; text-overflow: ellipsis; }
 .topbar .account .muted { max-width: 40vw; }
+/* 新しいお知らせの小さな印 */
+.new-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent, #d9482b); margin-left: 3px; vertical-align: super; }
+.help .seg button { white-space: nowrap; }

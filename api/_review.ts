@@ -1,4 +1,4 @@
-// 復習通知の判定(サーバー側)。アプリの src/srs.ts・src/goal.ts と同じ規則で数える
+// 復習通知の判定(サーバー側)。アプリの src/srs.ts・src/goal.ts と同じ規則で数える(INTERVAL_DAYS は level の無い古いデータの推定用で、srs.ts の LEGACY_INTERVAL_DAYS と同じ値)
 export interface WordLike {
   correct?: number;
   wrong?: number;

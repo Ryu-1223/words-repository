@@ -8,7 +8,7 @@ import AddWord from './AddWord';
 import WordList from './WordList';
 import Study from './Study';
 import { isReview } from './srs';
-import Help from './Help';
+import HelpLink from './HelpLink';
 import { SwitchLink, useOtherAccount } from './AccountSwitch';
 
 type Tab = 'list' | 'add' | 'study';
@@ -23,7 +23,6 @@ export default function App() {
   const [editing, setEditing] = useState<Word | null>(null); // 編集中の単語(追加タブを編集モードで開く)
   const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null); // 連携の結果などのお知らせ
   const [accountOpen, setAccountOpen] = useState(false); // 「アカウント」シート
-  const [helpOpen, setHelpOpen] = useState(false); // 使い方
   const [profile, setProfile] = useState<Profile | null>(null); // 役割(講師・生徒)と表示名
   const other = useOtherAccount(); // 講師と生徒の両方のアカウントを使っている人の、もう1つのアカウント
   const [, setTick] = useState(0); // 登録後に isAnonymous の表示を更新するため
@@ -103,9 +102,7 @@ export default function App() {
         <h1 className="brand small">マイ単語帳</h1>
         <span className="account">
         <SwitchLink other={other} />
-        <button className="link help-link" onClick={() => setHelpOpen(true)}>
-          使い方
-        </button>
+        <HelpLink role="student" show={words.length > 0} />
         {!firebaseEnabled ? (
           <span className="badge" title="Firebase 未設定のため、この端末のブラウザ内にだけ保存される">
             この端末に保存
@@ -117,7 +114,6 @@ export default function App() {
         )}
         </span>
       </header>
-      {helpOpen && <Help role="student" onClose={() => setHelpOpen(false)} />}
 
       {notice && (
         <div className={notice.error ? 'notice error' : 'notice'}>

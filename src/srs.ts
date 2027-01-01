@@ -4,8 +4,13 @@ import type { Word } from './types';
 
 export const MAX_LEVEL = 7;
 const DAY = 24 * 60 * 60 * 1000;
-// レベルごとの復習間隔(日)。レベル0は未習得で、すぐ出題する
-export const INTERVAL_DAYS = [0, 1, 2, 4, 7, 15, 30, 60];
+// レベルごとの復習間隔(日)。レベル0は未習得で、すぐ出題する。
+// 最初の段階は短く(Lv1 は半日後 = その日のうちにもう一度出る)、上の段階ほど長い
+export const INTERVAL_DAYS = [0, 0.5, 1, 3, 7, 14, 30, 60];
+// 忘却で1下がるまでの期間(日)の最小値。短い間隔のレベルがすぐ下がらないようにする
+const MIN_DECAY_DAYS = 2;
+// level の無い古いデータの期限の推定に使う間隔(サーバーの api/_review.ts と同じ値。変えない)
+const LEGACY_INTERVAL_DAYS = [0, 1, 2, 4];
 
 // 1セッションでのカードの結果
 //  front: 表のまま右スワイプ(意味を見ずに自信あり) / back: 裏を見てから正解 / missed: 途中で1回以上左スワイプ
@@ -18,29 +23,37 @@ export function stored(w: Word): { level: number; dueAt: number } {
   if (w.level !== undefined) return { level: clamp(w.level), dueAt: w.dueAt ?? 0 };
   if (!w.lastStudiedAt) return { level: 0, dueAt: 0 };
   const level = clamp(Math.min(3, w.correct - w.wrong));
-  return { level, dueAt: w.lastStudiedAt + INTERVAL_DAYS[level] * DAY };
+  return { level, dueAt: w.lastStudiedAt + LEGACY_INTERVAL_DAYS[level] * DAY };
 }
 
 // 忘却を反映した現在の理解度:
-//   期限を過ぎた分だけ、そのレベルの復習間隔1つ分ごとに1下がる(一度覚えた単語は1未満にはしない)
-//   effective = max(min(level,1), level - floor((now - dueAt) / interval(level)))
+//   期限を過ぎた分だけ、そのレベルの復習間隔1つ分(最低2日)ごとに1下がる(一度覚えた単語は1未満にはしない)
+//   effective = max(min(level,1), level - floor((now - dueAt) / max(interval(level), 2日)))
 export function effectiveLevel(w: Word, now = Date.now()): number {
   const { level, dueAt } = stored(w);
   if (level === 0) return 0;
   const overdue = now - dueAt;
   if (overdue <= 0) return level;
-  const drop = Math.floor(overdue / (INTERVAL_DAYS[level] * DAY));
+  const drop = Math.floor(overdue / (Math.max(INTERVAL_DAYS[level], MIN_DECAY_DAYS) * DAY));
   return Math.max(1, level - drop);
 }
 
-// 学習結果から次のレベルと期限を決める(現在の理解度 = 忘却後のレベルを基準にする)
-//   front  : +2(表で即答できた = 確実に覚えている)
-//   back   : +1
-//   missed : 半分に下げる(最低1。間違えても最後は正解して見ているので未習得には戻さない)
+// 学習結果から次のレベルを決める(現在の理解度 = 忘却後のレベルを基準にする)。
+// 最初の段階は上がりやすく、上の段階ほど上がりにくい:
+//   front (表のまま正解) : Lv3 までは +2、Lv4 から上は +1
+//   back  (裏を見て正解) : Lv4 までは +1。Lv5 から上はそのまま(Lv6・7 には表のまま正解しないと上がれない)
+//   missed(途中で間違えた): Lv0・1 は +1(最後は正解して見ているので少し進める)、Lv2 はそのまま、
+//                          Lv3・4 は -1、Lv5 から上は -2
+export function nextLevel(cur: number, outcome: Outcome): number {
+  if (outcome === 'front') return clamp(cur + (cur <= 3 ? 2 : 1));
+  if (outcome === 'back') return clamp(cur <= 4 ? cur + 1 : cur);
+  if (cur <= 1) return cur + 1;
+  if (cur === 2) return 2;
+  return cur <= 4 ? cur - 1 : cur - 2;
+}
+
 export function nextState(w: Word, outcome: Outcome, now = Date.now()): { level: number; dueAt: number } {
-  const cur = effectiveLevel(w, now);
-  const level =
-    outcome === 'front' ? clamp(cur + 2) : outcome === 'back' ? clamp(cur + 1) : Math.max(1, Math.floor(cur / 2));
+  const level = nextLevel(effectiveLevel(w, now), outcome);
   return { level, dueAt: now + INTERVAL_DAYS[level] * DAY };
 }
 
