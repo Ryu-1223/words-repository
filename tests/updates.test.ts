@@ -10,7 +10,7 @@ const mem = () => {
 
 test('お知らせは新しい順で、見たら印が消える', () => {
   assert.ok(UPDATES.every((u, i) => i === 0 || u.date < UPDATES[i - 1].date));
-  assert.match(UPDATES[0].title, /理解度/);
+  assert.match(UPDATES[0].title, /やり直し/);
   const s = mem();
   assert.equal(hasUnseenUpdate(s), true);
   markUpdatesSeen(s);

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { effectiveLevel, nextState, pickDeck, stageCounts, stored } from '../src/srs.ts';
+import { effectiveLevel, nextState, outcomeOf, pickDeck, stageCounts, stored } from '../src/srs.ts';
 import type { Word } from '../src/types.ts';
 
 const DAY = 86400000;
@@ -11,30 +11,34 @@ const w = (p: Partial<Word>): Word => ({
 });
 
 test('レベルの上がり方: 最初は上がりやすく、上ほど上がりにくい', () => {
-  const at = (level: number, o: 'front' | 'back' | 'missed') => nextState(w({ level, dueAt: NOW }), o, NOW).level;
+  const at = (level: number, o: 'front' | 'back' | 'once' | 'missed') => nextState(w({ level, dueAt: NOW }), o, NOW).level;
   // 表のまま正解: Lv3 までは +2、Lv4 からは +1
   assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map((l) => at(l, 'front')), [2, 3, 4, 5, 5, 6, 7, 7]);
   // 裏を見て正解: Lv4 までは +1、Lv5 からはそのまま
   assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map((l) => at(l, 'back')), [1, 2, 3, 4, 5, 5, 6, 7]);
-  // 途中で間違えた: Lv0・1 は +1、Lv2 はそのまま、Lv3・4 は -1、Lv5 からは -2
-  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map((l) => at(l, 'missed')), [1, 2, 2, 2, 3, 3, 4, 5]);
+  // やり直し1回: Lv3 までは +1、Lv4 はそのまま、Lv5 からは -1
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map((l) => at(l, 'once')), [1, 2, 3, 4, 4, 4, 5, 6]);
+  // やり直し2回以上: Lv0 は +1、Lv1・2 はそのまま、Lv3・4 は -1、Lv5 からは -2
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map((l) => at(l, 'missed')), [1, 1, 2, 2, 3, 3, 4, 5]);
   assert.equal(nextState(w({}), 'missed', NOW).level, 1); // 未学習の単語
+  // やり直しの回数と表裏から結果を決める
+  assert.deepEqual([outcomeOf(0, false), outcomeOf(0, true), outcomeOf(1, false), outcomeOf(1, true), outcomeOf(2, false), outcomeOf(5, true)], ['front', 'back', 'once', 'once', 'missed', 'missed']);
   // 次の期限はレベルの間隔 (Lv1 = 半日、Lv5 = 14日)
   assert.equal(nextState(w({}), 'missed', NOW).dueAt, NOW + 0.5 * DAY);
   assert.equal(nextState(w({ level: 3, dueAt: NOW }), 'front', NOW).dueAt, NOW + 14 * DAY);
 });
 
-test('毎回1度間違えても、数日で定着中まで上がる / 定着には表のまま正解が要る', () => {
+test('やり直し1回ずつでも、数日で定着中まで上がる / 定着には表のまま正解が要る', () => {
   // 1日目に間違えながら覚え、その後は期限が来たら裏を見て正解する人
   let x = w({});
   let t = NOW;
-  const study = (o: 'front' | 'back' | 'missed') => {
+  const study = (o: 'front' | 'back' | 'once' | 'missed') => {
     const n = nextState(x, o, t);
     x = { ...x, level: n.level, dueAt: n.dueAt, lastStudiedAt: t };
     t = n.dueAt; // 期限が来た時点で次に学習する
   };
-  study('missed'); // Lv1
-  study('missed'); // Lv2 (同じ日の夜)
+  study('once'); // Lv1
+  study('once'); // Lv2 (同じ日の夜)
   study('back'); // Lv3
   study('back'); // Lv4
   assert.equal(x.level, 4);

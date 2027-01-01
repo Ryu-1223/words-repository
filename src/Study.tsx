@@ -8,7 +8,7 @@ import LevelMeter from './LevelMeter';
 import { inFolder, useFolders, type FolderFilter } from './Folders';
 import { findSimilar } from './similar';
 import { canSpeak, speak } from './speech';
-import { effectiveLevel, isNew, isReview, isWeak, nextState, pickDeck, stageOf } from './srs';
+import { effectiveLevel, isNew, isReview, isWeak, nextState, outcomeOf, pickDeck, stageOf } from './srs';
 import type { GoalStats, Word } from './types';
 
 interface Props {
@@ -30,8 +30,8 @@ const KIND_FILTER: Record<Kind, (w: Word) => boolean> = { auto: () => true, revi
 export default function Study({ words, uid, goal, onAdd }: Props) {
   const [queue, setQueue] = useState<Word[] | null>(null); // null = 開始前
   const [total, setTotal] = useState(0);
-  const [missed, setMissed] = useState<Set<string>>(new Set()); // 1回でも間違えた単語
-  const [ups, setUps] = useState<{ id: string; word: string; from: number; to: number; missed: boolean }[]>([]); // このセッションの結果とレベル変化
+  const [missed, setMissed] = useState<Map<string, number>>(new Map()); // 1回でも間違えた単語と、やり直し(左スワイプ)の回数
+  const [ups, setUps] = useState<{ id: string; word: string; from: number; to: number; retries: number }[]>([]); // このセッションの結果とレベル変化
   const [practice, setPractice] = useState(false); // 「間違えた単語だけもう一周」の練習(理解度・目標には数えない)
   const [openId, setOpenId] = useState<string | null>(null); // 結果から開いた単語の詳細
   const [flipped, setFlipped] = useState(false);
@@ -88,7 +88,7 @@ export default function Study({ words, uid, goal, onAdd }: Props) {
     beginDeck(deck);
     setQueue(deck);
     setTotal(deck.length);
-    setMissed(new Set());
+    setMissed(new Map());
     setUps([]);
     setPractice(false);
     setFlipped(false);
@@ -104,7 +104,7 @@ export default function Study({ words, uid, goal, onAdd }: Props) {
     beginDeck(deck);
     setQueue(deck);
     setTotal(deck.length);
-    setMissed(new Set());
+    setMissed(new Map());
     setUps([]);
     setPractice(true);
     setFlipped(false);
@@ -117,15 +117,16 @@ export default function Study({ words, uid, goal, onAdd }: Props) {
     setTimeout(() => {
       if (dir === 'right' && practice) {
         // 練習: 記録は変えずに山から除くだけ
-        setUps([...ups, { id: current.id, word: current.word, from: levelNow(current), to: levelNow(current), missed: missed.has(current.id) }]);
+        setUps([...ups, { id: current.id, word: current.word, from: levelNow(current), to: levelNow(current), retries: missed.get(current.id) ?? 0 }]);
         setQueue(queue.slice(1));
       } else if (dir === 'right') {
         // 1回目で正解なら correct、途中で間違えていたら wrong を加算し、理解度レベルと次の復習日を更新する
-        // 表のまま右スワイプ(意味を見ずに即答)は、裏を見てからの正解より大きく上げる
-        const wasMissed = missed.has(current.id);
+        // 表のまま右スワイプ(意味を見ずに即答)は、裏を見てからの正解より大きく上げる。やり直しは1回か2回以上かで分ける
+        const retries = missed.get(current.id) ?? 0;
+        const wasMissed = retries > 0;
         const now = Date.now();
-        const next = nextState(current, wasMissed ? 'missed' : flipped ? 'back' : 'front', now);
-        setUps([...ups, { id: current.id, word: current.word, from: levelNow(current), to: next.level, missed: wasMissed }]);
+        const next = nextState(current, outcomeOf(retries, flipped), now);
+        setUps([...ups, { id: current.id, word: current.word, from: levelNow(current), to: next.level, retries }]);
         void saveWord(uid, {
           ...current,
           correct: current.correct + (wasMissed ? 0 : 1),
@@ -137,7 +138,7 @@ export default function Study({ words, uid, goal, onAdd }: Props) {
         setQueue(queue.slice(1));
         if (queue.length === 1) void saveGoal(uid, recordSet(goal)); // 全カード完了 = 1セット(1日の目標は自分で決めたセット数。goal.ts の goalTarget)
       } else {
-        setMissed(new Set(missed).add(current.id));
+        setMissed(new Map(missed).set(current.id, (missed.get(current.id) ?? 0) + 1));
         setQueue([...queue.slice(1), current]);
       }
       setFlipped(false);
@@ -267,7 +268,7 @@ export default function Study({ words, uid, goal, onAdd }: Props) {
               <button className="result-row" onClick={() => setOpenId(u.id)}>
                 <span>
                   {u.word}
-                  {u.missed && <small className="retry-mark">やり直し</small>}
+                  {u.retries > 0 && <small className="retry-mark">{u.retries >= 2 ? `やり直し×${u.retries}` : 'やり直し'}</small>}
                 </span>
                 <span className={u.to > u.from ? 'up' : u.to < u.from ? 'down' : ''}>
                   {practice ? stageOf(u.to).label : `Lv ${u.from} → ${u.to}（${stageOf(u.to).label}）`}

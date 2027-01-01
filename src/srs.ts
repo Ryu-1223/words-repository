@@ -13,8 +13,13 @@ const MIN_DECAY_DAYS = 2;
 const LEGACY_INTERVAL_DAYS = [0, 1, 2, 4];
 
 // 1セッションでのカードの結果
-//  front: 表のまま右スワイプ(意味を見ずに自信あり) / back: 裏を見てから正解 / missed: 途中で1回以上左スワイプ
-export type Outcome = 'front' | 'back' | 'missed';
+//  front: 表のまま右スワイプ(意味を見ずに自信あり) / back: 裏を見てから正解
+//  once: 途中で1回だけ左スワイプ(やり直し1回) / missed: 途中で2回以上左スワイプ
+export type Outcome = 'front' | 'back' | 'once' | 'missed';
+
+// やり直し(左スワイプ)の回数と、最後の正解が表のままだったかから結果を決める
+export const outcomeOf = (retries: number, flipped: boolean): Outcome =>
+  retries >= 2 ? 'missed' : retries === 1 ? 'once' : flipped ? 'back' : 'front';
 
 const clamp = (n: number) => Math.max(0, Math.min(MAX_LEVEL, n));
 
@@ -42,13 +47,14 @@ export function effectiveLevel(w: Word, now = Date.now()): number {
 // 最初の段階は上がりやすく、上の段階ほど上がりにくい:
 //   front (表のまま正解) : Lv3 までは +2、Lv4 から上は +1
 //   back  (裏を見て正解) : Lv4 までは +1。Lv5 から上はそのまま(Lv6・7 には表のまま正解しないと上がれない)
-//   missed(途中で間違えた): Lv0・1 は +1(最後は正解して見ているので少し進める)、Lv2 はそのまま、
-//                          Lv3・4 は -1、Lv5 から上は -2
+//   once  (やり直し1回)  : Lv3 までは +1(最後は正解して見ているので進める)、Lv4 はそのまま、Lv5 から上は -1
+//   missed(やり直し2回以上): Lv0 は +1、Lv1・2 はそのまま、Lv3・4 は -1、Lv5 から上は -2
 export function nextLevel(cur: number, outcome: Outcome): number {
   if (outcome === 'front') return clamp(cur + (cur <= 3 ? 2 : 1));
   if (outcome === 'back') return clamp(cur <= 4 ? cur + 1 : cur);
-  if (cur <= 1) return cur + 1;
-  if (cur === 2) return 2;
+  if (outcome === 'once') return cur <= 3 ? cur + 1 : cur === 4 ? 4 : cur - 1;
+  if (cur === 0) return 1;
+  if (cur <= 2) return cur;
   return cur <= 4 ? cur - 1 : cur - 2;
 }
 
